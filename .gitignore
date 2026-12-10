@@ -1,0 +1,23 @@
+node_modules/
+.DS_Store
+*.log
+
+# Local Claude Code session state, not the plugin's .claude-plugin/ manifests
+.claude/
+
+# Worktrees created by prp-worktree, prp-spike, and prp-orchestrate
+.worktrees/
+
+# Python artifacts from the bundled uv scripts and tools/
+__pycache__/
+*.pyc
+.venv/
+/temp
+
+# Generated harness artifacts. Regenerate with `make generate`; never edit them.
+/build/
+.prp/
+.pytest_cache/
+.ruff_cache/
+hack/
+TODO/

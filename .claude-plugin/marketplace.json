@@ -1,0 +1,47 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "nanoboom",
+  "version": "0.1.0",
+  "description": "NanoBoom's plugins for Claude Code, Codex, Pi, and Antigravity (AGY)",
+  "owner": {
+    "name": "NanoBoom",
+    "email": "cinuor@gmail.com",
+    "url": "https://github.com/NanoBoom"
+  },
+  "plugins": [
+    {
+      "name": "dev",
+      "description": "Self-routing, clean-context multi-subagent engineering workflow with first-principles planning, blind invariant and Occam ablation review, subtraction-first fixing, >=90% empirical QA, and Wishful Programming (@poteto) playbooks",
+      "source": "./plugins/dev",
+      "version": "0.1.0",
+      "category": "development",
+      "license": "MIT",
+      "strict": true,
+      "homepage": "https://github.com/NanoBoom/skills/tree/main/plugins/dev",
+      "author": {
+        "name": "NanoBoom",
+        "email": "cinuor@gmail.com"
+      },
+      "keywords": [
+        "workflow",
+        "subagents",
+        "first-principles",
+        "ablation",
+        "occam-razor",
+        "tdd",
+        "property-testing",
+        "wishful-programming",
+        "empirical"
+      ],
+      "tags": [
+        "workflow",
+        "subagents",
+        "planning",
+        "code-review",
+        "ablation",
+        "testing",
+        "wishful-programming"
+      ]
+    }
+  ]
+}

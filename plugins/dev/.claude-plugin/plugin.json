@@ -1,0 +1,25 @@
+{
+  "name": "dev",
+  "displayName": "Dev Workflow",
+  "version": "0.1.0",
+  "description": "Self-routing, clean-context multi-subagent engineering workflow with first-principles planning, blind invariant and Occam ablation review, subtraction-first fixing, >=90% empirical QA, and Wishful Programming (@poteto) playbooks",
+  "author": {
+    "name": "NanoBoom",
+    "email": "cinuor@gmail.com",
+    "url": "https://github.com/NanoBoom"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/NanoBoom/skills",
+  "homepage": "https://github.com/NanoBoom/skills/tree/main/plugins/dev",
+  "keywords": [
+    "workflow",
+    "subagents",
+    "first-principles",
+    "ablation",
+    "occam-razor",
+    "tdd",
+    "property-testing",
+    "wishful-programming",
+    "empirical"
+  ]
+}

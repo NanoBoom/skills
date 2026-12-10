@@ -1,0 +1,10 @@
+{
+  "kitchen-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "echo '{}'"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Dev workflow and empirical engineering",
+      "description": "Self-routing, clean-context multi-subagent software engineering workflow with first-principles planning, blind invariant and Occam ablation review, subtraction-first fixing, >=90% empirical QA, and Wishful Programming (@poteto) playbooks.",
+      "skills": ["dev-orchestrator", "wishful-empirical"]
+    }
+  ]
+}
