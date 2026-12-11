@@ -2,7 +2,7 @@
   "name": "dev",
   "displayName": "Dev Workflow",
   "version": "0.1.0",
-  "description": "Self-routing, clean-context multi-subagent engineering workflow with first-principles planning, blind invariant and Occam ablation review, subtraction-first fixing, >=90% empirical QA, and Wishful Programming (@poteto) playbooks",
+  "description": "Dynamic-planning, guardrail-enforced, clean-context multi-subagent engineering workflow with first-principles planning, blind invariant and Occam ablation review, subtraction-first fixing, >=90% empirical QA, and Wishful Programming (@poteto) playbooks",
   "author": {
     "name": "NanoBoom",
     "email": "cinuor@gmail.com",

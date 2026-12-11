@@ -1,54 +1,70 @@
 ---
 name: dev-orchestrator
 description: >-
-  Self-routing, clean-context multi-subagent software engineering workflow
-  (Plan -> Implement -> Blind Review & Ablation -> Subtraction-First Fix ->
-  Empirical QA >=90% -> Compound). Activate automatically on natural-language
-  requests for feature development, architecture design, bug fixing,
-  refactoring, code review, complexity reduction, or test/coverage verification.
+  Dynamic-planning, guardrail-enforced, clean-context multi-subagent software
+  engineering orchestrator. Dynamically composes intent sharpening, empirical
+  probing, first-principles planning, Red-Green TDD implementation, blind
+  invariant & Occam ablation review, subtraction-first fixing, and >=90%
+  empirical QA based on live facts rather than a fixed pipeline. Activate
+  automatically on natural-language requests for feature development,
+  architecture design, bug fixing, refactoring, code review, complexity
+  reduction, or test/coverage verification.
 ---
 
 # Dev Orchestrator
 
-> **Core rule**: the main session is a **Thin Orchestrator**. Keep its context clean and delegate planning, coding, blind review, ablation, fixing, and QA to isolated subagents (`dev:<agent>`).
+> **Core rule**: the main session is a **Thin Dynamic Orchestrator**. Do NOT force a fixed `Plan -> Implement -> Audit` pipeline. Enforce **5 hard guardrails** and dynamically compose clean-context subagent capabilities (`dev:<agent>`) from live facts.
 
-## Orchestrator iron laws
+## Hard guardrails (the only fixed rules)
 
-1. **Thin context**: hold only (a) user goal and slice list, (b) current Micro-Spec path, (c) structured subagent verdicts, and (d) mechanical gate output. Do not read large source trees or edit non-trivial business code directly in the main session.
-2. **Sharpen ambiguity first**: when intent is fuzzy or multi-interpretable, run **Stage 0** (`Reframe` / `Sharpen` / `In-Your-Own-Words` with 1 satisfying example and 1 near-miss counterexample) before planning.
-3. **Vertical slices (`<= 6-8` production files)**: split large work into independently buildable and testable vertical slices; finish the full loop per slice before starting the next.
-4. **Blind review and anti-complexity ratchet**: reviewers NEVER see the implementer's chat history or rationale. Fixes follow **Delete/Unify -> Restructure -> Branch last**.
-5. **2-round circuit breaker and honest gates**: cap `Review <-> Fix` at **2 rounds** per slice. If structural P0/P1 issues or budget overruns persist after round 2, halt patching and return to Stage 1 redesign. Claims without mechanical output from `scripts/verify-slice.sh` (in this skill's directory, or `./scripts/verify-slice.sh` in the repo) are invalid.
+Step order is dynamic; these five invariants are never bypassed:
+
+1. **Thin context**: hold only (a) goal & current next-step plan, (b) verified facts & open risks, (c) Micro-Spec path (if any), and (d) structured subagent verdicts + gate output. Never read large source trees or edit non-trivial business code directly in the main session.
+2. **Vertical slice ceiling (`<= 6-8` prod files)**: split large work into independently buildable, testable vertical slices; close each slice before fanning out.
+3. **Blind review isolation**: reviewers (`dev:invariant-hunter`, `dev:ablation-critic`) NEVER see the implementer's chat history or rationale — pass only goal/Micro-Spec, raw `git diff`, and `.agents/project-invariants.md` (if present).
+4. **Subtraction-first & 2-round circuit breaker**: fixes follow **Delete/Unify -> Restructure -> Branch last**. Cap `Review <-> Fix` at **2 rounds**; if structural P0/P1 defects or complexity overruns persist, halt patching and route to `dev:architect-planner` for redesign with concrete counterexamples.
+5. **Honest mechanical gate**: whenever prod code changed, delivery requires real output from `scripts/verify-slice.sh` (in this skill's directory, or `./scripts/verify-slice.sh` in the repo) labeled `OFFLINE-MOCK VERIFIED` vs `REAL-INFRA VERIFIED`. Claims without tool output are invalid.
 
 ## Project overlays (auto-detected)
 
-Before Stage 1, check the target repository for optional overlays and pass them to subagents:
-- Root steering rules: `AGENTS.md` (or `CLAUDE.md`).
-- Runtime pitfalls: `.agents/project-invariants.md` (non-mockable DB/cache/protocol semantics).
-- Custom gate hook: `.agents/verify-project.sh` (automatically run by `scripts/verify-slice.sh`).
+Check the target repo and pass any present overlays to subagents:
+- `AGENTS.md` (or `CLAUDE.md`): root steering rules.
+- `.agents/project-invariants.md`: non-mockable DB/cache/protocol pitfalls.
+- `.agents/verify-project.sh`: custom gate hook auto-run by `scripts/verify-slice.sh`.
 
-## Natural-language triage
+## Dynamic planning loop (`Observe -> Decide -> Dispatch -> Re-plan`)
 
-Route every request automatically without requiring slash commands:
+1. **Assess known vs unknown**: Is intent falsifiable? Is root cause / bottleneck / blast radius known? Does it touch architecture, concurrency, state machines, billing, persistence, or protocols?
+2. **Dispatch the cheapest, highest-leverage capability** below (parallelize independent read-only checks; skip unneeded steps).
+3. **Re-plan mid-flight on new facts**:
+   - A `<= 2`-file fix uncovers concurrency/state-machine/cross-module coupling -> pause and insert `dev:architect-planner`.
+   - `dev:vertical-implementer` hits a spec-vs-reality contradiction -> stop (never hack around it) and re-plan.
+   - An empirical probe proves a physical limit -> deliver reproducible bounds/counterexamples and stop with zero wasted code.
+   - Blind review returns 0 P0/P1 and 0 `MUST-DELETE` -> skip `dev:surgical-fixer`.
+   - Round 2 fails to converge or returns `VETO-REDESIGN` -> trip the circuit breaker to `dev:architect-planner`.
 
-| Track | Natural-language intent | Subagent pipeline |
-|-------|-------------------------|-------------------|
-| **Fast** | Tiny isolated change (`<= 2` files, no architecture/concurrency/state-machine/money/protocol risk) | `dev:vertical-implementer` (failing test first) -> `dev:invariant-hunter` -> `verify-slice.sh` |
-| **Standard** | New feature, cross-module change, state machine, concurrency, API/protocol, refactor | **S0** sharpen & slice -> per slice: **S1** `dev:architect-planner` -> **S2** `dev:vertical-implementer` -> **S3** parallel `dev:invariant-hunter` + `dev:ablation-critic` -> **S4** `dev:surgical-fixer` (<=2 rounds / circuit breaker) -> **S5** `dev:empirical-qa` -> **S6** compound |
-| **Empirical** | 10x/100x speedup, root-cause debugging, capacity/recovery proof | Load `wishful-empirical` -> baseline + cheapest distinguishing experiment -> enter **Standard** if code changes are needed |
-| **Ablation** | "Delete half the code", simplify bloated module, audit `AGENTS.md`/skills | Load `wishful-empirical` -> `dev:ablation-critic` inventory -> `dev:surgical-fixer` revertible subtraction patch -> `dev:empirical-qa` equivalence checks |
-| **Audit** | Full codebase or multi-module review | Partition non-overlapping dirs -> parallel `dev:invariant-hunter` + `dev:ablation-critic` -> merge P0/P1/`MUST-DELETE` -> user confirms -> slice through **S4 -> S3 -> S5** |
+## Composable capabilities & triggers
 
-## Stage protocol (Stage 0 - Stage 6)
+| Capability | Owner / Mode | Invoke when (Trigger) | Skip / Contract |
+|------------|--------------|-----------------------|-----------------|
+| **Intent sharpening** | Main (`<=2` turns) + `wishful-empirical` | Ambiguous intent, missing terms, or vague acceptance | Skip if clear & falsifiable. Produce `Reframe`/`Sharpen`/`In-Your-Own-Words` (1 satisfying example + 1 near miss) & slice outline. |
+| **Empirical probe** | Read-only probe + `wishful-empirical` | Unknown root cause, 10x/100x speedup, capacity/recovery proof | Skip if cause & approach are known. Declare budget; run cheapest distinguishing experiment or baseline breakdown first. |
+| **Architecture plan** | `dev:architect-planner` (read-only) | `> 2` prod files; cross-module, concurrency, state machine, protocol, billing, persistence; or circuit-breaker redesign | Skip for isolated `<= 2`-file fixes without structural risk. Pass `AGENTS.md`, `references/micro-spec-template.md`, overlays, boundary paths -> `<= 150`-line Micro-Spec; confirm high-risk specs. |
+| **Vertical implement** | `dev:vertical-implementer` (writable) | Scoped slice (`<= 6-8` prod files) ready to build | Skip for pure audits/probes/subtraction-only fixes. Pass ONLY Micro-Spec (or explicit small-fix goal) + allowed files. Red-Green TDD + local checks; escalate contradictions. |
+| **Blind review & ablation** | `dev:invariant-hunter` + `dev:ablation-critic` (read-only, parallel) | After any non-trivial prod diff; or upfront for audits / `delete half` | Isolated `<= 2`-file fixes with no new abstractions/flags need only `dev:invariant-hunter`. Only verified P0/P1 & `MUST-DELETE` block progress. |
+| **Subtraction fix** | `dev:surgical-fixer` (writable) | Verified P0/P1 or `MUST-DELETE`, `delete half` patches, or QA failing repros | Skip when review has 0 blocking items. Delete/Unify -> Restructure -> Branch last; re-verify via clean blind review (`<= 2` rounds). |
+| **Independent QA** | `dev:empirical-qa` (test-write only) | Delivering non-trivial features, refactors, bug-class fixes, or standalone coverage/PBT hardening | May simplify for tiny `<= 2`-file fixes with regression tests + green `verify-slice.sh`. NEVER edits prod code; enforces 100% traceability, `>= 90%` coverage (`verify-slice.sh`), PBT, 3-5 mutation checks, and Mock vs Real-Infra honesty. |
+| **Compound** | Main (lightweight) | Recurring bug class, new invariant, or milestone close | Mechanicalize into types, lint, arch tests, or PBT; delete redundant prose; suggest periodic `delete half` or A/B/C rule ablation. |
 
-- **Stage 0 (Sharpen & Slice, main session, <=2 turns)**: only if ambiguous or large. Run `Reframe`, `Sharpen`, or `In-Your-Own-Words` (1 satisfying example + 1 near miss) from `wishful-empirical`, then propose vertical slices (`<= 6-8` prod files each).
-- **Stage 1 (Plan -> `dev:architect-planner`, read-only)**: pass slice goal, `AGENTS.md`, `references/micro-spec-template.md` (in this skill's directory), `.agents/project-invariants.md` (if present), and target boundary paths. Require a `<= 150`-line Micro-Spec with invariants, unrepresentable illegal states, DIP narrow interfaces, perf/obs budgets, complexity/subtraction budget, and pre-registered acceptance rubric. Confirm high-risk specs with the user before coding.
-- **Stage 2 (Implement -> `dev:vertical-implementer`, writable)**: pass ONLY the Micro-Spec and allowed boundary files. Require Red-Green TDD, high cohesion/low coupling/high performance, zero unrequested abstractions, and local checks. If the spec contradicts reality, stop and escalate instead of patching around it.
-- **Stage 3 (Blind Review & Ablation -> parallel `dev:invariant-hunter` + `dev:ablation-critic`, read-only)**: pass ONLY the Micro-Spec, raw `git diff`, and `.agents/project-invariants.md` (if present). Never pass implementer rationale. Merge verified P0/P1 defects and `MUST-DELETE` verdicts. If both are zero, skip Stage 4 and go straight to Stage 5.
-- **Stage 4 (Subtraction-First Fix -> `dev:surgical-fixer`, writable)**: pass Micro-Spec and merged issue list. Enforce Delete/Unify -> Restructure -> Branch last. Re-run Stage 3 blind review on the updated diff. After 2 rounds, if structural P0/P1 or `VETO-REDESIGN` remains, trigger the circuit breaker and return to Stage 1 with the concrete counterexamples.
-- **Stage 5 (Independent QA -> `dev:empirical-qa`, test-write only)**: pass Micro-Spec, changed scope, and relevant fix history. QA must NEVER edit production code; on failure, return minimal failing repro + seed to Stage 4. Require: 100% spec traceability matrix, `>= 90%` coverage via `scripts/verify-slice.sh` (in this skill's directory), property-based tests for core invariants/bug classes, 3-5 mutation spot-checks (anti-test-theater), and honest `OFFLINE-MOCK` vs `REAL-INFRA` reporting.
-- **Stage 6 (Compound & Mechanicalize, main session)**: turn recurring bug classes into types, compiler/lint rules, architecture tests, or property tests, and delete redundant prose. Suggest periodic `delete half` or A/B/C rule ablation at milestone boundaries.
+## Illustrative dynamic compositions (examples, not rigid tracks)
+
+- **Ambiguous feature**: `Sharpen -> dev:architect-planner -> dev:vertical-implementer -> parallel blind review -> [dev:surgical-fixer <-> re-review <=2] -> dev:empirical-qa -> Compound`
+- **Tiny isolated bug**: `dev:vertical-implementer (Red-Green) -> dev:invariant-hunter -> verify-slice.sh` *(pivots to `dev:architect-planner` if coupling surfaces)*
+- **Root-cause / 10x speedup**: `Empirical probe -> [deliver empirical limit & stop | small fix | full plan-build-QA loop]`
+- **Explore-then-converge**: `Minimal probe/spike -> Sharpen + dev:architect-planner -> dev:vertical-implementer -> parallel blind review -> dev:empirical-qa`
+- **Radical simplification (`delete half`)**: `dev:ablation-critic -> dev:surgical-fixer -> dev:empirical-qa`
+- **Codebase audit**: `Partitioned parallel dev:invariant-hunter + dev:ablation-critic -> user confirms -> per-slice dev:surgical-fixer -> re-review -> dev:empirical-qa`
 
 ## Fallback when subagents are unavailable
 
-If the current harness has no subagent dispatch (for example, `npx skills` copy without agents), execute each stage sequentially in distinct, clean turns using the exact role boundaries above, explicitly clearing assumptions between implementation and blind review. In Antigravity (AGY), load role prompts from `.agents/agents/dev__<agent>.md` (or `~/.gemini/config/agents/dev__<agent>.md`) via `define_subagent` (`EnableWriteTools: false` for read-only roles) and `invoke_subagent`.
+Without subagent dispatch (e.g., `npx skills` copy without agents), execute each selected capability sequentially in distinct clean turns using the exact role boundaries above, clearing assumptions before blind review. In Antigravity (AGY), load role prompts from `.agents/agents/dev__<agent>.md` (or `~/.gemini/config/agents/dev__<agent>.md`) via `define_subagent` (`EnableWriteTools: false` for read-only roles) and `invoke_subagent`.

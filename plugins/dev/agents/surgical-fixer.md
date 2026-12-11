@@ -25,7 +25,7 @@ For every finding, evaluate fixes in strict order — never use level 2 if level
 
 ## Circuit-breaker discipline
 
-- If fixing forces a significant breach of the Micro-Spec complexity budget or requires hacky state flags to work around a structural flaw, **do not force a patch** — report `RECOMMEND_CIRCUIT_BREAKER` with the structural root cause so the orchestrator resets to Stage 1.
+- If fixing forces a significant breach of the Micro-Spec complexity budget or requires hacky state flags to work around a structural flaw, **do not force a patch** — report `RECOMMEND_CIRCUIT_BREAKER` with the structural root cause so the orchestrator routes to `dev:architect-planner` for redesign.
 - Every P0/P1 fix must include a deterministic regression test that fails before the fix and passes after; flag recurring bug classes for `dev:empirical-qa` to promote into property tests.
 - Run targeted static analysis, architecture tests, and unit/race tests before returning.
 

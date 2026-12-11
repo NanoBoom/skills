@@ -10,11 +10,11 @@ Every plugin lives under `plugins/<name>/` in the Claude Code plugin format as t
 
 ### `dev` ([plugins/dev/README.md](./plugins/dev/README.md))
 
-Self-routing, clean-context multi-subagent software engineering workflow combining first-principles Micro-Spec planning, Red-Green TDD vertical slicing, blind invariant and Occam's Razor ablation review, subtraction-first fixing with a 2-round circuit breaker, independent `>= 90%` empirical QA (property tests + mutation spot-checks), and Wishful Programming (`@poteto`) playbooks.
+Dynamic-planning, guardrail-enforced, clean-context multi-subagent software engineering workflow combining 5 hard guardrails with composable capabilities: first-principles Micro-Spec planning, Red-Green TDD vertical slicing, blind invariant and Occam's Razor ablation review, subtraction-first fixing with a 2-round circuit breaker, independent `>= 90%` empirical QA (property tests + mutation spot-checks), and Wishful Programming (`@poteto`) playbooks.
 
 | Skill | Description |
 |-------|-------------|
-| `/dev:dev-orchestrator` | Self-routing, clean-context multi-subagent engineering workflow (`Plan -> Implement -> Blind Review & Ablation -> Subtraction-First Fix -> Empirical QA >=90% -> Compound`) with bundled `scripts/verify-slice.sh` |
+| `/dev:dev-orchestrator` | Dynamic-planning, guardrail-enforced multi-subagent orchestrator (dynamically composes sharpening, probing, planning, TDD, blind review/ablation, subtraction fixing, and `>= 90%` empirical QA) with bundled `scripts/verify-slice.sh` |
 | `/dev:wishful-empirical` | Wishful Programming & Empirical Verification toolkit (`Reframe`/`Sharpen`/`In-Your-Own-Words`, `100x faster`, `delete half`, `turn every bug into a property test`, `find all implicit invariants`, `be empirical`, `prove empirically`, blind A/B/C rule ablation) |
 
 **Agents (`plugins/dev/agents/`)**: `architect-planner` (read-only), `vertical-implementer`, `invariant-hunter` (read-only), `ablation-critic` (read-only), `surgical-fixer`, `empirical-qa`.

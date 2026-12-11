@@ -2,7 +2,7 @@
 
 > Distilled and operationalized from Lauren Tan (`@poteto`) Wishful Programming & Empirical Verification. Language-agnostic and reusable across any repository.
 
-## 1. Requirement sharpening when intent is ambiguous (Stage 0)
+## 1. Requirement sharpening when intent is ambiguous
 
 ### 1.1 `i lack the vocabulary`
 When a user describes a feel or vague pain point, collect or extract three concrete anchors before naming anything:

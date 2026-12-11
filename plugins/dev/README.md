@@ -1,10 +1,10 @@
 # dev
 
-Self-routing, clean-context multi-subagent software engineering workflow packaged as a portable plugin for **Claude Code**, **Codex**, **Pi**, and **Antigravity (AGY)**.
+Dynamic-planning, guardrail-enforced, clean-context multi-subagent software engineering workflow packaged as a portable plugin for **Claude Code**, **Codex**, **Pi**, and **Antigravity (AGY)**.
 
-Designed to break the cycle of *"every review finds more severe bugs, and every fix adds systemic complexity"* by combining:
+Designed to break the cycle of *"every review finds more severe bugs, and every fix adds systemic complexity"* without forcing a rigid `Plan -> Implement -> Audit` pipeline, by combining **5 non-negotiable guardrails** with dynamically composed subagent capabilities:
 
-- **Thin Orchestrator + Clean-Context Subagents**: the main session routes, slices, and gates without polluting its context with large diffs or implementation noise.
+- **Thin Dynamic Orchestrator + Clean-Context Subagents**: the main session observes live facts, dynamically picks or re-plans the next capability (skipping unnecessary steps or pivoting mid-flight), and delegates heavy work to isolated subagents.
 - **First-Principles Micro-Specs**: lock explicit invariants, unrepresentable illegal states, DIP narrow interfaces, perf/observability budgets, and a complexity/subtraction budget before writing code.
 - **Dual Blind Review & Occam Ablation**: `dev:invariant-hunter` hunts replayable counterexamples; `dev:ablation-critic` runs ablation checks on every added abstraction, flag, or branch and issues `MUST-DELETE` or `VETO-REDESIGN`.
 - **Subtraction-First Fix + 2-Round Circuit Breaker**: Delete/Unify first, Restructure second, Branch last; halt and redesign if structural P0/P1 defects persist after 2 rounds.
@@ -13,7 +13,7 @@ Designed to break the cycle of *"every review finds more severe bugs, and every 
 
 ## Skills
 
-- **[dev-orchestrator](./skills/dev-orchestrator/SKILL.md)**: self-routing, clean-context multi-subagent engineering workflow (`Plan -> Implement -> Blind Review & Ablation -> Subtraction-First Fix -> Empirical QA >=90% -> Compound`), bundled with a universal `scripts/verify-slice.sh` mechanical gate.
+- **[dev-orchestrator](./skills/dev-orchestrator/SKILL.md)**: dynamic-planning, guardrail-enforced multi-subagent orchestrator that composes sharpening, empirical probing, first-principles planning, Red-Green TDD, blind invariant & ablation review, subtraction-first fixing, and `>= 90%` empirical QA on demand, bundled with a universal `scripts/verify-slice.sh` mechanical gate.
 - **[wishful-empirical](./skills/wishful-empirical/SKILL.md)**: Wishful Programming and Empirical Verification toolkit (`@poteto` methodology) for ambitious optimization, radical simplification, property testing, invariant hunting, empirical root-cause debugging, requirement sharpening, and A/B/C rule ablation.
 
 ## Agents

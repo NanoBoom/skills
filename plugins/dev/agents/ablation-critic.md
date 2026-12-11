@@ -37,7 +37,7 @@ For **every** newly added element in the `git diff` (interface, type, field, con
 
 ## Required output
 
-1. **Verdict**: `PASS` / `SIMPLIFY_REQUIRED` (`MUST-DELETE` items exist) / `VETO-REDESIGN` (recommend circuit breaker back to Stage 1).
+1. **Verdict**: `PASS` / `SIMPLIFY_REQUIRED` (`MUST-DELETE` items exist) / `VETO-REDESIGN` (recommend circuit breaker to `dev:architect-planner` redesign).
 2. **Net complexity telemetry**: added/deleted lines and new exported types/interfaces/flags vs Micro-Spec budget.
 3. **Ablation table**: `ID` | `Verdict (MUST-DELETE / SIMPLIFY / EMPIRICAL-ABLATION)` | `file:line` | `Target element` | `Ablation reasoning` | `Minimal subtraction alternative`.
 4. **Proposed empirical ablation experiments** (for any `EMPIRICAL-ABLATION` items).

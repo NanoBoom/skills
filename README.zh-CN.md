@@ -15,7 +15,7 @@
 融合第一性原理、奥卡姆剃刀消融审查、减法优先修复（2 轮熔断回退架构）、`>= 90%` 独立实证测试（性质测试 + 变异抽检）与《许愿式编程与实证验证》（`@poteto`）方法论。
 
 - **Skills**：
-  - `dev-orchestrator`：自然语言触发的研发总控（Fast / Standard / Empirical / Ablation / Audit 5 轨自动分诊），内置通用多语言门禁脚本 `scripts/verify-slice.sh`。
+  - `dev-orchestrator`：硬护栏 + 动态规划的研发总控（按现场事实动态组合锐化、实证探索、规划、TDD、双盲审消融、减法修复与独立 QA，而非死板固定流水线），内置通用多语言门禁脚本 `scripts/verify-slice.sh`。
   - `wishful-empirical`：许愿式编程与实证验证专项工具箱（意图锐化三板斧、六大高杠杆原语、五大工程许愿、A/B/C 规则盲评消融）。
 - **6 个洁净上下文子 Agent**：
   - `architect-planner`（只读）· `vertical-implementer`（可写）· `invariant-hunter`（只读盲审）· `ablation-critic`（只读消融）· `surgical-fixer`（减法修复）· `empirical-qa`（独立测试验收）
