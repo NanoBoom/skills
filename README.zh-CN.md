@@ -10,15 +10,15 @@
 
 ## 已收录插件
 
-### `plugins/dev` — 自调度洁净上下文研发工作流
+### `plugins/dev` — V2 强机械验证 + 3 角色可执行对抗研发工作流
 
-融合第一性原理、奥卡姆剃刀消融审查、减法优先修复（2 轮熔断回退架构）、`>= 90%` 独立实证测试（性质测试 + 变异抽检）与《许愿式编程与实证验证》（`@poteto`）方法论。
+融合客观风险分流（Tier 0/1/2）、Executable Spec、减法优先修复与 Wish Escalation（2 轮熔断回退架构）、双独立阻塞可执行对抗/逐项奥卡姆消融与可执行许愿引擎（Fitness Harness + 现代实证兵器库 + Ratchet-to-Harness）。
 
 - **Skills**：
-  - `dev-orchestrator`：硬护栏 + 动态规划的研发总控（按现场事实动态组合锐化、实证探索、规划、TDD、双盲审消融、减法修复与独立 QA，而非死板固定流水线），内置通用多语言门禁脚本 `scripts/verify-slice.sh`。
-  - `wishful-empirical`：许愿式编程与实证验证专项工具箱（意图锐化三板斧、六大高杠杆原语、五大工程许愿、A/B/C 规则盲评消融）。
-- **6 个洁净上下文子 Agent**：
-  - `architect-planner`（只读）· `vertical-implementer`（可写）· `invariant-hunter`（只读盲审）· `ablation-critic`（只读消融）· `surgical-fixer`（减法修复）· `empirical-qa`（独立测试验收）
+  - `dev-orchestrator`：V2 强护栏多 Agent 研发总控（Tier 0/1/2 快慢道、Wish Escalation、Tier 2 并行实现与对抗测试、多切片 worktree 并行），内置通用多语言门禁脚本 `scripts/verify-slice.sh`（反作弊、Go 反向依赖 `-race`、路径驱动 `--real-infra`、`--test-only`、`--strict`、`--mutate`）。
+  - `wishful-empirical`：可执行许愿引擎与实证兵器库（Fitness Harness + 统计显著性门禁 + 双假设 worktree 自动回滚、虚拟时钟并发/Fuzz/差分变异测试、Ratchet-to-Harness 与轻量 Harness 剪枝）。
+- **3 个正交洁净上下文子 Agent**：
+  - `architect`（只读，Tier 2 / 熔断重设计）· `builder`（可写，红绿 TDD + 减法优先修复）· `adversary`（仅写测试，可执行反例 + 逐项奥卡姆消融 + 实证 QA）
 
 ## 快速安装
 

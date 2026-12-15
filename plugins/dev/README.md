@@ -1,37 +1,35 @@
 # dev
 
-Dynamic-planning, guardrail-enforced, clean-context multi-subagent software engineering workflow packaged as a portable plugin for **Claude Code**, **Codex**, **Pi**, and **Antigravity (AGY)**.
+V2 guardrail-enforced, clean-context multi-subagent software engineering workflow packaged as a portable, project-agnostic plugin for **Claude Code**, **Codex**, **Pi**, and **Antigravity (AGY)**.
 
-Designed to break the cycle of *"every review finds more severe bugs, and every fix adds systemic complexity"* without forcing a rigid `Plan -> Implement -> Audit` pipeline, by combining **5 non-negotiable guardrails** with dynamically composed subagent capabilities:
+Built around **objective risk-tiering (Tier 0 / Tier 1 / Tier 2)**, **3 orthogonal clean-context roles** (`dev:architect`, `dev:builder`, `dev:adversary`), **strong mechanical gates**, and an **executable wishful-empirical engine**:
 
-- **Thin Dynamic Orchestrator + Clean-Context Subagents**: the main session observes live facts, dynamically picks or re-plans the next capability (skipping unnecessary steps or pivoting mid-flight), and delegates heavy work to isolated subagents.
-- **First-Principles Micro-Specs**: lock explicit invariants, unrepresentable illegal states, DIP narrow interfaces, perf/observability budgets, and a complexity/subtraction budget before writing code.
-- **Dual Blind Review & Occam Ablation**: `dev:invariant-hunter` hunts replayable counterexamples; `dev:ablation-critic` runs ablation checks on every added abstraction, flag, or branch and issues `MUST-DELETE` or `VETO-REDESIGN`.
-- **Subtraction-First Fix + 2-Round Circuit Breaker**: Delete/Unify first, Restructure second, Branch last; halt and redesign if structural P0/P1 defects persist after 2 rounds.
-- **Independent Empirical QA (`>= 90%`)**: spec traceability matrix, property-based testing, mutation spot-checks against test theater, and honest separation of `OFFLINE-MOCK` vs `REAL-INFRA`.
-- **Wishful Programming & Empirical Verification**: requirement sharpening (`Reframe`, `Sharpen`, `In-Your-Own-Words`), high-leverage empirical templates (`100x faster`, `delete half`, `turn every bug into a property test`, `find all implicit invariants`, `be empirical`, `prove empirically`), and blind A/B/C rule ablation.
+- **Objective Risk-Tier Fast/Slow Lanes**: Tier 0 fast TDD fixes (`<= 2` prod files, no public signature/high-risk changes), Tier 1 standard review, and Tier 2 parallel `dev:builder` + `dev:adversary` against an `Executable Spec` (with optional dual pure-subtraction hostility and multi-slice worktree parallelism).
+- **Executable Specs (`dev:architect`)**: `<= 45`-line boundary memo + compilable/type-checkable consumer-defined narrow interfaces + failure probe skeletons, invoked only for Tier 2 slices and 2-round circuit-breaker redesigns.
+- **Unified Build + Subtraction-First Fix (`dev:builder`)**: Red-Green TDD for new slices and `Delete/Unify -> Restructure -> Branch last` for fixes, with built-in **`WISH_ESCALATION`** (stops band-aid patching on recurring symptoms or duplicate implementations) and **`RECOMMEND_CIRCUIT_BREAKER`**.
+- **Executable Adversarial Verification & Itemized Occam Ablation (`dev:adversary`)**: never edits production code; runs real probes (virtual-clock concurrency, fuzz/property tests, `verify-slice.sh --test-only --mutate`) and MUST issue two independent blocking verdicts — **Executable Counterexamples/QA** and **Itemized Occam Ablation** (`MUST-DELETE` / `VETO-REDESIGN`).
+- **Universal V2 Mechanical Gate (`scripts/verify-slice.sh`)**: anti-reward-hacking diff scan (unapproved test skips & unjustified lint suppressions across Go/JS-TS/Python/Rust), `--test-only`, Go automatic reverse-dependent `-race` regression, path-driven `BLOCKED_NEEDS_REAL_INFRA` (with `--allow-offline-mock` WIP escape hatch), `--strict`, and `--mutate` diff-level mutation testing.
+- **Executable Wishful-Empirical Engine**: `Wish -> Fitness Harness (equivalence + multi-run statistical gate) -> dual-hypothesis worktree prototypes -> auto git checkout rollback`, modern empirical arsenal (`testing/synctest`, `go test -fuzz`, `fast-check`, `Hypothesis`, `proptest`, `gremlins`/`stryker`/`mutmut`/`cargo-mutants`, `benchstat`/`hyperfine`), Ratchet-to-Harness mechanization, and micro-benchmark Harness Pruning.
 
 ## Skills
 
-- **[dev-orchestrator](./skills/dev-orchestrator/SKILL.md)**: dynamic-planning, guardrail-enforced multi-subagent orchestrator that composes sharpening, empirical probing, first-principles planning, Red-Green TDD, blind invariant & ablation review, subtraction-first fixing, and `>= 90%` empirical QA on demand, bundled with a universal `scripts/verify-slice.sh` mechanical gate.
-- **[wishful-empirical](./skills/wishful-empirical/SKILL.md)**: Wishful Programming and Empirical Verification toolkit (`@poteto` methodology) for ambitious optimization, radical simplification, property testing, invariant hunting, empirical root-cause debugging, requirement sharpening, and A/B/C rule ablation.
+- **[dev-orchestrator](./skills/dev-orchestrator/SKILL.md)**: V2 guardrail-enforced multi-subagent orchestrator with Tier 0/1/2 risk-tiering, Wish Escalation, 3 orthogonal roles, and the universal `scripts/verify-slice.sh` mechanical gate.
+- **[wishful-empirical](./skills/wishful-empirical/SKILL.md)**: orthogonal Executable Wishful Programming & Empirical Verification engine (Fitness Harnesses, modern virtual-clock/fuzz/mutation/statistical arsenal, Ratchet-to-Harness, and Harness Pruning).
 
 ## Agents
 
 | Agent | Mode | Role |
 |-------|------|------|
-| `dev:architect-planner` | read-only | First-principles vertical-slice planner producing `<= 150`-line Micro-Specs with invariants and complexity/subtraction budgets |
-| `dev:vertical-implementer` | writable | Clean-context Red-Green TDD implementer bound strictly to the Micro-Spec |
-| `dev:invariant-hunter` | read-only | Blind adversarial reviewer hunting broken invariants, replayable counterexamples, and non-mockable runtime defects |
-| `dev:ablation-critic` | read-only | Blind Occam's Razor and ablation reviewer auditing net complexity delta and vetoing patch-on-patch ratchets |
-| `dev:surgical-fixer` | writable | Subtraction-first fixer (`Delete/Unify -> Restructure -> Branch last`) with circuit-breaker escalation |
-| `dev:empirical-qa` | test-write | Independent QA enforcing spec alignment, `>= 90%` coverage, property tests, mutation spot-checks, and empirical benchmarks |
+| `dev:architect` | read-only | Tier 2 / circuit-breaker architect producing Executable Specs (`<= 45`-line memo + narrow interfaces + failure probes) |
+| `dev:builder` | writable | Vertical slice Red-Green TDD implementer and subtraction-first fixer with `WISH_ESCALATION` & circuit-breaker triggers |
+| `dev:adversary` | test-write | Blind executable adversary, itemized Occam ablation auditor, and empirical QA enforcing `verify-slice.sh --test-only` |
 
 Outside Claude Code, adapters rewrite `dev:<agent>` to `dev__<agent>`.
 
 ## Optional project overlays
 
-Any target repository may add two optional, project-specific files without modifying this plugin:
+Any target repository may add up to three optional, project-specific overlays without modifying this plugin:
 
-- `.agents/project-invariants.md`: non-mockable runtime pitfalls (database/pool protocols, cache script quirks, wire-format traps). Never duplicate rules already enforced by compilers or linters.
+- `.agents/project-invariants.md`: non-mockable runtime pitfalls (DB pool protocols, cache/cluster quirks, wire-format traps). Never duplicate rules already enforced by compilers or linters.
 - `.agents/verify-project.sh`: executable custom project gate hook (architecture tests, benchmarks) automatically invoked by `verify-slice.sh`.
+- `.agents/real-infra-paths`: newline-separated regexes/path prefixes (lines starting with `#` ignored) that require `--real-infra` in `verify-slice.sh` (overrides the built-in default infra path patterns).

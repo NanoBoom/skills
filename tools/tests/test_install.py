@@ -22,7 +22,7 @@ def test_codex_install_links_agents(generated: Path, tmp_path: Path):
     home = tmp_path / "home"
     report = install("codex", repo_root=generated, env={}, home=home, only="agents")
     assert not report.errors
-    agent = home / ".codex/agents/dev__invariant-hunter.toml"
+    agent = home / ".codex/agents/dev__adversary.toml"
     assert agent.is_symlink()
     assert agent.resolve() == (generated / "build/codex/agents/dev" / agent.name).resolve()
 
@@ -35,7 +35,7 @@ def test_pi_user_and_project_install(generated: Path, tmp_path: Path, project: P
     report = install("pi", repo_root=generated, env={}, home=home)
     assert report.errors == []
     assert (home / ".pi/agent/skills/dev-orchestrator/SKILL.md").is_file()
-    assert (home / ".pi/agent/agents/dev__ablation-critic.md").is_symlink()
+    assert (home / ".pi/agent/agents/dev__architect.md").is_symlink()
 
     proj_report = install("pi", repo_root=generated, env={}, home=home, project=project, copy=True)
     assert proj_report.errors == [] and proj_report.copied > 0
@@ -56,14 +56,14 @@ def test_agy_user_and_project_install(generated: Path, tmp_path: Path, project: 
     assert report.errors == []
     assert (home / "agy/skills/dev-orchestrator/SKILL.md").is_file()
     assert (home / "agy/skills/wishful-empirical/SKILL.md").is_file()
-    assert (home / "agy/agents/dev__architect-planner.md").is_symlink()
+    assert (home / "agy/agents/dev__architect.md").is_symlink()
 
     # Project install lands in <project>/.agents/
     proj_report = install("agy", repo_root=generated, env=env, home=home, project=project, copy=True)
     assert proj_report.errors == [] and proj_report.copied > 0
     assert (project / ".agents/skills/dev-orchestrator/SKILL.md").is_file()
-    assert (project / ".agents/agents/dev__empirical-qa.md").is_file()
-    assert not (project / ".agents/agents/dev__empirical-qa.md").is_symlink()
+    assert (project / ".agents/agents/dev__adversary.md").is_file()
+    assert not (project / ".agents/agents/dev__adversary.md").is_symlink()
 
     removed = uninstall("agy", repo_root=generated, env=env, home=home, project=project)
     assert removed.errors == [] and removed.removed == proj_report.copied
@@ -74,7 +74,7 @@ def test_codex_project_install_links_skills_and_agents_without_cli(generated: Pa
     report = install("codex", repo_root=generated, env={}, home=tmp_path, project=project)
     assert report.errors == []
     assert (project / ".codex/skills/dev-orchestrator").is_symlink()
-    assert (project / ".codex/agents/dev__invariant-hunter.toml").is_symlink()
+    assert (project / ".codex/agents/dev__adversary.toml").is_symlink()
     assert uninstall("codex", repo_root=generated, env={}, home=tmp_path, project=project).removed
 
 

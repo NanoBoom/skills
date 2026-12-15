@@ -1,8 +1,8 @@
 {
   "name": "dev",
   "displayName": "Dev Workflow",
-  "version": "0.1.0",
-  "description": "Dynamic-planning, guardrail-enforced, clean-context multi-subagent engineering workflow with first-principles planning, blind invariant and Occam ablation review, subtraction-first fixing, >=90% empirical QA, and Wishful Programming (@poteto) playbooks",
+  "version": "0.2.0",
+  "description": "V2 guardrail-enforced multi-subagent engineering workflow with objective risk-tiering (Tier 0/1/2), 3 orthogonal roles (architect, builder, adversary), Executable Specs, Wish Escalation, mechanical anti-cheat/real-infra/mutation slice gates, and Executable Wishful-Empirical playbooks",
   "author": {
     "name": "NanoBoom",
     "email": "cinuor@gmail.com",

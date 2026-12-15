@@ -1,81 +1,96 @@
-# Wishful Programming & Empirical Verification Playbook
+# Wishful-Empirical V2 Executable Playbook
 
-> Distilled and operationalized from Lauren Tan (`@poteto`) Wishful Programming & Empirical Verification. Language-agnostic and reusable across any repository.
+> Companion to `wishful-empirical/SKILL.md` (in this skill's directory). Orthogonal to `dev-orchestrator`: focuses strictly on executable exploration, fitness harnesses, modern empirical tools, and harness pruning across any language stack.
 
-## 1. Requirement sharpening when intent is ambiguous
+---
 
-### 1.1 `i lack the vocabulary`
-When a user describes a feel or vague pain point, collect or extract three concrete anchors before naming anything:
-- One example they like
-- One example they dislike
-- The observable difference between the two
+## 1. Executable Wish Loop & Fitness Harness Template
 
-### 1.2 `Reframe`
-When one sentence could map to multiple distinct underlying mechanisms (for example, lost edits could mean draft persistence, autosave cadence, concurrent overwrite, or focus loss):
-- Inspect raw artifacts (traces, logs, recordings, handler code).
-- Teach 8-12 precise terms ranked by impact (borrowing from adjacent domains and verifying usage).
-- Rewrite the request using the terms that actually fit.
+Before optimizing or simplifying, lock a **single-command Fitness Harness** and an explicit budget (max rounds `N`, max files `M`, sample count `>= 6`):
 
-### 1.3 `Sharpen`
-When the target is clear but the approach and acceptance check are vague, rewrite the draft into an executable brief specifying:
-1. **Raw evidence**: which real trace, failing sample, protocol frame, or metric grounds the work.
-2. **Specialist method**: how a domain specialist would measure, model, or decompose it.
-3. **Independent check**: an external, falsifiable check that could disprove the claim.
-- Route technical choices decidable by prototype into experiments; return product/experience trade-offs to the requester.
+```bash
+# 1) Freeze baseline on the base ref
+<equivalence-test-command>
+# Example (Go):
+go test -bench=BenchmarkTarget -benchmem -run='^$' -count=6 ./pkg/target/... > /tmp/bench_old.txt
+# Example (CLI / any language):
+# hyperfine --warmup 3 --runs 10 --export-json /tmp/bench_old.json '<baseline-cmd>'
 
-### 1.4 `In-Your-Own-Words`
-Restate the problem and desired outcome in plain words, and always include:
-- **One satisfying example**
-- **One near miss** (sounds reasonable on the surface, but violates the real intent)
+# 2) Test dual competing hypotheses in parallel linked git worktrees (Hypothesis A vs Hypothesis B)
+#    e.g., A = eliminate redundant parse/copy; B = precompiled read-only lookup table
+<equivalence-test-command>
+go test -bench=BenchmarkTarget -benchmem -run='^$' -count=6 ./pkg/target/... > /tmp/bench_new.txt
+benchstat /tmp/bench_old.txt /tmp/bench_new.txt
 
-## 2. Six high-leverage wishful & empirical templates
+# 3) Auto-rollback rule: if equivalence fails OR speedup misses pre-registered statistical threshold (e.g. p >= 0.05)
+git checkout -- .
+```
 
-Replace bracketed placeholders with real modules, workloads, metrics, or commit history:
+- **`make this 100x faster`**: decompose cold and hot paths (decode / compute / lock / I/O / render), name components that would not change the conclusion even if reduced to zero, then challenge why repeated work exists at all. If the goal is physically unreachable, report measured speedup distribution, rerun command, and remaining lower bound.
+- **`delete half the codebase without breaking anything`**: inventory callers, legacy data formats, defaults, and error semantics -> identify duplicate responsibilities or dead compatibility branches -> produce one independently revertible deletion patch -> run old and new implementations on identical contract fixtures -> report net handwritten lines removed, kept branches with rationale, and unverified behavior.
 
-### 2.1 `make this 100x faster`
-> For `[operation]`, measure `[metric]` on `[workload]` (cold and hot paths, decomposing request/decode/compute/I/O/render). Identify components that would not change the conclusion even if reduced to zero. Find the dominant cost. Try the change with the largest plausible effect (questioning why work is repeated at all). Rerun the same workload, verify output equivalence, and report the measured speedup distribution, sample count, rerun command, and remaining physical limit.
+---
 
-### 2.2 `delete half the codebase without breaking anything`
-> Within `[module]`, inventory callers and observable behavior, including old data formats, defaults, and error semantics. Find responsibilities implemented twice or dead compatibility branches. Produce one reviewable, independently revertible patch, and run both old and new implementations on the same fixtures/contract tests. Report net handwritten lines removed, branches kept and why, and any behavior still unverified.
+## 2. Modern Stack Empirical Arsenal
 
-### 2.3 `turn every bug we've ever fixed into a property test`
-> Inspect `[fix history / git log / regression tests]`. Map each recurring bug class to a domain **Property** (idempotency, conservation, monotonicity, round-trip, state-machine invariant), a valid **Input Generator**, and an independent **Oracle**. Run the property against both pre-fix (or mutated) and current versions. Keep the smallest failing example and random seed. Explain any fix better covered by another test type.
+### 2.1 Deterministic virtual-clock concurrency (zero `sleep`, zero flake)
+- **Go 1.26+**: `testing/synctest` (`synctest.Test` + `synctest.Wait`) to drive timers, backoff, cancellation, and leak checks deterministically in milliseconds.
+- **TypeScript / JavaScript**: Vitest/Jest fake timers (`vi.useFakeTimers()` + `vi.advanceTimersByTimeAsync(...)`).
+- **Python**: `freezegun` / `trio.testing.MockClock` / `asyncio` virtual clock.
+- **Rust**: `tokio::time::pause()` + `tokio::time::advance(...)`.
 
-### 2.4 `find all implicit invariants, formally prove them or find counterexamples`
-> For `[state machine / protocol / module]`, derive candidate invariants from callers, persistence boundaries, and state transitions. State assumptions and the model boundary explicitly. For each invariant, supply a checkable proof, a replayable counterexample (one counterexample refutes a universal claim), or an explicit `UNRESOLVED` status with exact search bounds.
+### 2.2 Coverage-guided fuzzing & property tests (`turn every bug into a property test`)
+- Mine fix history (`git log` / regression tests) -> extract domain **Property** (idempotency, conservation, monotonicity, round-trip, state-machine invariant) + valid **Input Generator** + independent **Oracle**.
+- Verify the property fails on pre-fix (or reversed-mutant) code and passes on fixed code; preserve minimal failing input and seed.
+- Stack tools: `go test -fuzz=FuzzX -fuzztime=30s`, `fast-check`, `Hypothesis`, `proptest` / `cargo-fuzz`. Explain any bug class better served by deterministic integration/real-infra tests.
 
-### 2.5 `be empirical`
-> List competing explanations for `[symptom]`. Design and run the **cheapest observation** that cleanly distinguishes them. Show exact raw observations and how they eliminate hypotheses and determine the next step.
+### 2.3 Diff-level mutation testing
+- Run `scripts/verify-slice.sh --mutate --diff-base HEAD <targets>`:
+  - **Go**: `gremlins unleash --diff HEAD` (`go install github.com/go-gremlins/gremlins/cmd/gremlins@latest`)
+  - **JS/TS**: `stryker` (`npx stryker run`)
+  - **Python**: `mutmut` (`mutmut run`)
+  - **Rust**: `cargo-mutants` (`cargo mutants --in-diff`)
+- Every surviving mutant covering a real invariant must be killed by stronger behavioral assertions.
 
-### 2.6 `prove empirically`
-> Test the claim `"[claim]"` against `[baseline]`. **Pre-register** the fixed inputs, sample count, and pass criterion before running. Deliver exact commands, raw measurements, variation across runs, and the **narrowest conclusion** the data supports.
+### 2.4 `be empirical` & `prove empirically`
+- **`be empirical`** (unknown root cause): list `>= 2` competing hypotheses -> run the **cheapest observation** that cleanly separates them -> report raw observations, eliminated hypotheses, and the resulting next step.
+- **`prove empirically`** (verify a claim): **pre-register** fixed inputs, sample count, and pass criterion *before* running -> compare against baseline -> deliver exact commands, raw measurements, run-to-run variance, and the **narrowest conclusion** the data supports.
 
-## 3. Five engineering wish templates
+---
 
-| Direction | Ready-to-use brief |
-|-----------|--------------------|
-| **1. Unrepresentable illegal states** | Enumerate all states and legal transitions in `[state machine/model]`. Refactor types and constructors so invalid combinations fail at compile/type-check time, supply rejected examples, and attempt to construct counterexamples via legacy JSON/DB deserialization entry points. |
-| **2. Demonstrable crash recovery** | Simulate process exit at every persistence and external side-effect boundary of `[job/sync/settlement]`. Verify restart converges to the exact result of one clean execution. Output a fault-point matrix and keep the shortest trace that produces duplication or omission. |
-| **3. Core logic decoupled from infra** | Run all business cases of `[pricing/routing/rules]` offline, DB-free, under a fixed clock. Extract minimal consumer-defined DIP interfaces and compare outputs/amounts/rounding item-for-item against the existing entry point. |
-| **4. Historical-data migration safety** | Run `[migration]` twice consecutively across every supported historical version sample. Verify idempotency, record counts, and business fields, and deliver the first counterexample that loses or distorts data. |
-| **5. Predictable capacity ceilings** | Scale `[batch/stream/cache]` input 10x and 100x while holding peak memory within a fixed budget. Derive input-proportional terms first, then measure memory curves, throughput, and output integrity, naming the exact input that first breaks the budget. |
+## 3. Requirement Sharpening When Intent Is Ambiguous
 
-## 4. Blind A/B/C ablation audit for AGENTS.md, skills, and rules
+1. **`i lack the vocabulary`**: anchor three things first — one liked example, one disliked example, and their observable difference.
+2. **`Reframe`**: inspect raw traces/logs/code, teach 8-12 precise domain terms ranked by impact, explain what each distinguishes, and rewrite the request accurately.
+3. **`Sharpen`**: specify (a) raw evidence, (b) specialist measurement/modeling method, and (c) an independent falsifiable check. Route decidable technical choices to experiments; return product trade-offs to the requester.
+4. **`In-Your-Own-Words`**: restate goal and outcome with **1 satisfying example + 1 near-miss counterexample** (plausible on the surface, wrong in intent).
 
-When prose instructions grow over time, audit them empirically instead of guessing:
+---
 
-1. **Inventory and mechanize first**:
-   - Record path and byte count of every guide, skill, rule, and architecture note; break text into individual claims.
-   - For each claim, link to the existing source of truth, implement a **mechanical check** (type, API, compiler rule, lint, architecture test, or property test), prove it fails on a violation, wire it into CI, and **delete the duplicated prose**.
-   - Tag human-reader documentation (such as domain glossaries) explicitly so an agent-only benchmark never deletes human reference material by accident.
-2. **Pre-register rubric and threshold**:
-   - Pick 1-2 real tasks exercising the surviving guidance (including one that requires domain terminology).
-   - Write an objective 10-point external-behavior rubric and stress cases before running, and register the keep rule (e.g., a larger instruction set must gain at least `+2` median points to stay).
-3. **Freeze baseline and run 3x3 isolated sessions**:
-   - **Arm A**: full instruction and skill set under evaluation.
-   - **Arm B**: domain guidance only.
-   - **Arm C**: minimal root guidance, no extra skills or docs.
-   - Hold code baseline (including new mechanical checks), task, model, tools, and budget identical. Run 3 fresh isolated sessions per arm per task; inspect transcripts for contamination, injected text, opened files, and never-opened files.
-4. **Blind judge and deletion patch**:
-   - Strip branch names, commit IDs, arm labels, and run notes; send anonymized diffs and test/build artifacts to an independent judge plus automated probes.
-   - Report per-run scores, group medians, probe results, never-opened files, and concrete help/hurt examples. To attribute a single file, vary that file alone. Propose resulting deletions as a reviewable patch and mechanize recurring failures.
+## 4. Five High-Leverage Engineering Wishes
+
+| Direction | Falsifiable acceptance target |
+|-----------|-------------------------------|
+| **1. Unrepresentable illegal states** | Enumerate states and transitions; block invalid states at compile/type construction time with rejected examples, and attack legacy JSON/DB deserialization entry points for counterexamples. |
+| **2. Demonstrable crash recovery** | Kill/fail at every persistence and side-effect boundary; verify restart converges to one clean run; output fault matrix and shortest trace causing duplication or omission. |
+| **3. Core decoupled from infra** | Run all core business rules offline, DB-free, under a fixed clock via consumer-defined DIP interfaces; diff outputs/amounts/rounding item-for-item against the existing entry point. |
+| **4. Historical-data migration safety** | Run migrations twice consecutively across all supported historical versions; verify idempotency, counts, and fields, or deliver the first lossy counterexample. |
+| **5. Predictable capacity ceilings** | Scale input 10x and 100x under a fixed peak-memory budget; derive growth terms first, measure memory/throughput/integrity curves, and name the first input that breaks the budget. |
+
+---
+
+## 5. Ratchet-to-Harness & Lightweight Harness Pruning Protocol
+
+### 5.1 Ratchet-to-Harness (mechanize every P0/P1 escape)
+When a defect escapes review or causes a cross-module regression, escalate it into code in priority order — never merely add prose to `AGENTS.md`:
+1. Compile-time types / constructor invariants;
+2. Architecture / harness consistency tests (e.g., dependency DAG, forbidden symbols, agent/skill parity, `SKILL.md` line budgets);
+3. Mechanical slice gate checks (`verify-slice.sh` / `.agents/verify-project.sh`);
+4. Virtual-clock (`synctest`) or fuzz/property regression tests.
+
+### 5.2 Micro-Benchmark Harness Pruning (A/B/C ablation)
+Periodically prune bloated rules/skills with a repeatable fixed-task benchmark:
+1. **Mechanize first**: convert checkable claims into code checks, verify they fail on violations, wire into CI, and delete duplicate prose (protect explicitly tagged human docs).
+2. **Pre-register rubric & keep threshold**: pick 1-2 real tasks with an objective 10-point external-behavior rubric + automated probes, and lock a retention threshold (e.g., longer instruction set must gain `>= +2` median points).
+3. **Run 3x3 isolated blind sessions**: compare **Arm A** (full instructions), **Arm B** (core domain guidance), and **Arm C** (minimal root rules) under identical code, model, tools, and mechanical gates; track never-opened files.
+4. **Blind judge & delete**: score anonymized diffs + probes, propose reviewable deletion patches for zero-lift rules, and cap surviving `SKILL.md` line budgets mechanically.

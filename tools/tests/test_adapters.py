@@ -43,9 +43,9 @@ def test_invalid_frontmatter_names_the_line():
 
 
 def test_rewrite_dispatch_touches_known_agents_only():
-    text = "Use `dev:invariant-hunter`, then /dev:dev-orchestrator, dev:<agent>, dev:nope."
+    text = "Use `dev:adversary`, then /dev:dev-orchestrator, dev:<agent>, dev:nope."
     assert rewrite_dispatch(text, PLUGINS) == (
-        "Use `dev__invariant-hunter`, then /dev:dev-orchestrator, dev__<agent>, dev:nope."
+        "Use `dev__adversary`, then /dev:dev-orchestrator, dev__<agent>, dev:nope."
     )
 
 
@@ -66,14 +66,19 @@ def test_split_skill_leaves_small_skills_alone():
 
 def test_codex_agents_are_valid_toml_with_mapped_settings(tmp_path: Path):
     generate("codex", output_root=tmp_path)
-    reviewer = tomllib.loads((tmp_path / "build/codex/agents/dev/dev__invariant-hunter.toml").read_text())
-    assert reviewer["name"] == "dev__invariant-hunter"
-    assert reviewer["model_reasoning_effort"] == "high"
-    assert reviewer["sandbox_mode"] == "read-only"
-    assert "model" not in reviewer  # model: inherit omits field
+    architect = tomllib.loads((tmp_path / "build/codex/agents/dev/dev__architect.toml").read_text())
+    assert architect["name"] == "dev__architect"
+    assert architect["model_reasoning_effort"] == "high"
+    assert architect["sandbox_mode"] == "read-only"
+    assert "model" not in architect  # model: inherit omits field
 
-    writer = tomllib.loads((tmp_path / "build/codex/agents/dev/dev__vertical-implementer.toml").read_text())
-    assert "sandbox_mode" not in writer
+    builder = tomllib.loads((tmp_path / "build/codex/agents/dev/dev__builder.toml").read_text())
+    assert builder["model_reasoning_effort"] == "medium"
+    assert "sandbox_mode" not in builder
+
+    adversary = tomllib.loads((tmp_path / "build/codex/agents/dev/dev__adversary.toml").read_text())
+    assert adversary["model_reasoning_effort"] == "high"
+    assert "sandbox_mode" not in adversary  # writable for test files & verify-slice.sh --test-only
 
 
 def test_codex_skills_fit_the_cap_and_lose_nothing(tmp_path: Path):
@@ -113,15 +118,22 @@ def test_pi_and_agy_agents_preserve_read_only_and_writable_modes(tmp_path: Path)
     generate("pi", output_root=tmp_path)
     generate("agy", output_root=tmp_path)
 
-    pi_ro, _ = parse_frontmatter((tmp_path / "build/pi/dev/agents/dev__ablation-critic.md").read_text())
-    assert pi_ro["name"] == "dev__ablation-critic"
+    pi_ro, _ = parse_frontmatter((tmp_path / "build/pi/dev/agents/dev__architect.md").read_text())
+    assert pi_ro["name"] == "dev__architect"
     assert "write" not in pi_ro["tools"] and "edit" not in pi_ro["tools"]
 
-    agy_ro, _ = parse_frontmatter((tmp_path / "build/agy/dev/agents/dev__ablation-critic.md").read_text())
-    agy_rw, _ = parse_frontmatter((tmp_path / "build/agy/dev/agents/dev__surgical-fixer.md").read_text())
-    assert agy_ro["name"] == "dev__ablation-critic" and agy_ro["mode"] == "read-only"
-    assert agy_rw["name"] == "dev__surgical-fixer" and agy_rw["mode"] == "workspace-write"
-    assert "dev__empirical-qa" in (tmp_path / "build/agy/dev/agents/dev__surgical-fixer.md").read_text()
+    pi_adv, _ = parse_frontmatter((tmp_path / "build/pi/dev/agents/dev__adversary.md").read_text())
+    assert pi_adv["name"] == "dev__adversary"
+    assert "tools" not in pi_adv  # unrestricted so adversary can write tests and run bash
+
+    agy_ro, _ = parse_frontmatter((tmp_path / "build/agy/dev/agents/dev__architect.md").read_text())
+    agy_rw, _ = parse_frontmatter((tmp_path / "build/agy/dev/agents/dev__builder.md").read_text())
+    agy_adv, _ = parse_frontmatter((tmp_path / "build/agy/dev/agents/dev__adversary.md").read_text())
+    assert agy_ro["name"] == "dev__architect" and agy_ro["mode"] == "read-only"
+    assert agy_rw["name"] == "dev__builder" and agy_rw["mode"] == "workspace-write"
+    assert agy_adv["name"] == "dev__adversary" and agy_adv["mode"] == "workspace-write"
+    assert "dev__architect" in (tmp_path / "build/agy/dev/agents/dev__builder.md").read_text()
+    assert "dev__architect" in (tmp_path / "build/agy/dev/agents/dev__adversary.md").read_text()
 
 
 def test_generation_removes_artifacts_of_deleted_sources(tmp_path: Path):

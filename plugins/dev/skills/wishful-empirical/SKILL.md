@@ -1,58 +1,56 @@
 ---
 name: wishful-empirical
 description: >-
-  Wishful Programming and Empirical Verification toolkit inspired by Lauren Tan
-  (@poteto). Activate on natural-language requests for ambitious performance
-  breakthroughs (10x/100x faster), radical simplification (delete half the code),
-  turning bug history into property tests, proving invariants or finding
-  counterexamples, empirical root-cause debugging, requirement sharpening
-  (reframe/sharpen/in-your-own-words), or blind A/B/C ablation audits of
-  AGENTS.md, skills, and rules.
+  Executable Wishful Programming & Empirical Verification engine. Owns
+  ambitious goal exploration (10x/100x faster, delete half), fitness harnesses
+  (equivalence + multi-run statistical gates), modern empirical arsenals
+  (virtual-clock concurrency, fuzzing/PBT, diff mutation, benchstat/hyperfine),
+  Ratchet-to-Harness mechanization, and micro-benchmark harness pruning.
+  Orthogonal to dev-orchestrator.
 ---
 
-# Wishful Programming & Empirical Verification
+# Wishful-Empirical V2 — Executable Wish Engine & Empirical Arsenal
 
-> **Core rule**: raise the goal high enough to force a better approach, and write the acceptance check so an independent observer can falsify your conclusion. Proving an unreachable upper bound or delivering the first counterexample with repeatable evidence is a first-class result.
+> **Orthogonal boundary**: `dev-orchestrator` owns delivery tiering, role isolation, and slice gates; this skill owns **ambitious goal exploration, falsifiable fitness harnesses, and empirical convergence**.
+> **Core rule**: raise the goal high enough to force a better approach, and encode acceptance as an executable check an independent observer can falsify. Proving a physical limit or delivering the first counterexample is a first-class result.
 
-## Minimal universal starter
+## 1. Executable Wish Loop
 
 ```text
-Within [scope], aim for [ambitious goal] while preserving [observable behavior & constraints].
-First record [baseline], then run [cheapest experiment that distinguishes hypotheses] to pick the next step.
-Deliver [repeatable evidence]. If the goal is unreachable, report the measured result, counterexample, or proven limit.
+Wish (ambitious goal + explicit exploration budget)
+  -> Fitness Harness (single-command equivalence check + multi-run statistical gate, e.g. benchstat -count=6 / hyperfine)
+  -> Budgeted hill-climbing or dual-hypothesis competing prototypes (parallel git worktrees)
+  -> Auto `git checkout` rollback if equivalence fails or improvement is not statistically significant
+  -> Deliver repeatable empirical proof, or proven physical bound / first counterexample
 ```
 
-Always declare an **exploration budget** up front (max experiment rounds, max files touched, benchmark sample count) so open-ended goals never burn context unboundedly.
+Always lock **three exploration budget caps** up front: max experiment rounds, max files touched, and benchmark sample count (default `>= 6`).
 
-## Natural-language scenario routing
+## 2. Natural-Language Scenario Routing (full recipes in `references/playbook.md`)
 
-Load `references/playbook.md` (in this skill's directory) for the full template matching the user's request, and delegate heavy work to clean-context subagents (`dev:architect-planner`, `dev:ablation-critic`, `dev:invariant-hunter`, `dev:empirical-qa`) when available (otherwise run sequentially in clean steps):
+| User intent | Protocol | Falsifiable deliverable |
+|-------------|----------|-------------------------|
+| Ambiguous request / missing terms | `i lack the vocabulary` -> `Reframe` -> `Sharpen` -> `In-Your-Own-Words` | 8-12 distinguishing terms, executable brief, **1 satisfying + 1 near-miss example** |
+| "Make this 10x / 100x faster" | Fitness hill-climbing / dual-hypothesis worktrees: cold/hot breakdown -> drop zero-impact costs -> highest-leverage redesign | Same-workload statistical delta (`benchstat`/`hyperfine`), equivalence proof, physical limit |
+| "Delete half without breaking anything" | `delete half` subtraction: caller/legacy-data/error inventory -> single revertible deletion patch -> fixture equivalence | Net handwritten lines removed, kept branches with rationale, unverified corners |
+| "Recurring bugs keep coming back" | Bug-class promotion: fix history -> domain property + generator + independent oracle -> fuzz / virtual-clock test | Pre-fix failing / post-fix passing minimal repro + seed |
+| "Prove state machine / concurrency right" | Invariant proof & counterexample hunt: enumerate implicit invariants & model boundary -> proof / counterexample / bounded `UNRESOLVED` | Runnable probe (`synctest` / fake clock / fuzz) or explicit search bounds |
+| "Unknown root cause / prove it works" | `be empirical` / `prove empirically`: pre-register inputs & thresholds -> cheapest distinguishing experiment | Exact commands, raw measurements, variance, narrowest supported conclusion |
 
-| User intent | Primitive | Required falsifiable deliverable |
-|-------------|-----------|----------------------------------|
-| Ambiguous request or missing domain terms | `i lack the vocabulary` -> `Reframe` -> `Sharpen` -> `In-Your-Own-Words` | 8-12 distinguishing terms, executable brief, plus **1 satisfying example and 1 near-miss counterexample** |
-| "Make this 10x / 100x faster" | `make this 100x faster` | Cold/hot baseline breakdown, irrelevant-cost elimination, highest-leverage prototype, same-workload speedup distribution, variance, equivalence check, rerun command, remaining physical limit |
-| "Delete half the codebase without breaking anything" | `delete half` | Caller, legacy-data, and error-semantics inventory; duplicate responsibility; single independently revertible patch; old vs new fixture equivalence; net handwritten lines removed and unverified gaps |
-| "Turn recurring bugs into property tests" | `turn every bug we've ever fixed into a property test` | Fix history -> domain property + valid input generator + independent oracle; run on pre-fix/mutated and current versions; smallest failing example + random seed |
-| "Prove state machine / concurrency correctness" | `find all implicit invariants, formally prove them or find counterexamples` | Candidate invariants, explicit assumptions and model boundary; checkable proof, replayable counterexample, or explicit `UNRESOLVED` status with search bounds |
-| "Unknown root cause / flaky failure" | `be empirical` | Competing hypotheses -> cheapest observation that separates them -> raw observations and how they dictate the next step |
-| "Prove this change/design works" | `prove empirically` | Pre-registered fixed inputs and pass threshold before running -> baseline comparison, exact commands, raw measurements, run-to-run variance, and narrowest supported conclusion |
-| "AGENTS.md / skills / rules are bloated" | Blind A/B/C rule ablation | Decompose claims -> mechanize checkable rules into types/lint/arch tests/PBT and delete prose -> freeze baseline -> 3 fresh sessions each for A (full) / B (domain only) / C (minimal) -> blind judge against pre-registered threshold -> reviewable deletion patch |
+## 3. Modern Stack Empirical Arsenal (replaces legacy random-only unit tests)
 
-## Five high-leverage engineering wishes
+1. **Deterministic virtual-clock concurrency**: Go 1.26 `testing/synctest`, JS/TS fake timers (Vitest/Jest), Python `freezegun`/`trio`, Rust `tokio::time::pause` — zero-flake timeout, retry, cancellation, and leak counterexamples without `sleep`.
+2. **Coverage-guided fuzzing & property tests**: `go test -fuzz`, `fast-check`, `Hypothesis`, `proptest` / `cargo-fuzz` — turn protocol decoders, state machines, and conservation invariants into persistent counterexample engines.
+3. **Diff-level mutation testing**: `verify-slice.sh --mutate` (`gremlins unleash --diff`, `stryker`, `mutmut`, `cargo-mutants`) — kill surviving mutants and eliminate test theater.
+4. **Statistical benchmarking**: `go test -bench -benchmem -count=6` + `benchstat`, `hyperfine`, `pytest-benchmark`, `criterion` — require statistical significance (`p < 0.05`) and allocation deltas, never single-run noise.
 
-Apply these during planning and deep refactoring (full briefs in `references/playbook.md`):
+## 4. Ratchet-to-Harness & Lightweight Harness Pruning
 
-1. **Make illegal states unrepresentable**: enumerate states and transitions, prevent invalid combinations at compile/type construction time, and attack legacy deserialization entry points for counterexamples.
-2. **Make crash recovery demonstrable**: kill the process at every persistence/side-effect boundary, prove restart yields the exact result of one clean run, and report the fault matrix plus first duplicate/omission trace.
-3. **Decouple core business logic from infrastructure**: run all core rules offline, DB-free, with a fixed clock via narrow DIP interfaces, and diff outputs/rounding against the old entry point.
-4. **Expose migration errors with historical data**: run migrations twice consecutively across every supported historical version, verifying idempotency, counts, and fields, or deliver the first lossy counterexample.
-5. **Make capacity ceilings predictable**: scale input 10x and 100x under a fixed peak-memory budget, derive growth terms first, measure curves and integrity, and identify the exact input that first breaks the budget.
+- **Ratchet-to-Harness**: every P0/P1 escape or cross-module regression MUST be mechanized into compile-time types, architecture tests, `verify-slice.sh` / `.agents/verify-project.sh`, or fuzz/virtual-clock tests — **never** just appended as another prose sentence in `AGENTS.md`.
+- **Harness Pruning**: periodically run the fixed micro-benchmark A/B/C script protocol in `references/playbook.md` (Arm A full / Arm B core / Arm C minimal under identical mechanical gates) and submit deletion patches for zero-lift instructions.
 
-## Honest delivery checklist
+## 5. Honest Delivery Checklist
 
-Every result must explicitly state:
-- **Denominator and bounds**: exact scope, sample count, and bounded search limits for any "all / half / Nx" claim.
-- **Repeatable commands and seeds**: exact CLI commands and random seeds to reproduce.
-- **Verified vs unverified**: separate Mock passes from Real-Infra passes and list untested corners honestly.
-- **Mechanicalization first**: convert recurring failure modes into types, linters, architecture tests, or property tests rather than appending prose to `AGENTS.md`.
+- **Denominator & bounds**: exact scope, sample count, and search limits for every "all / half / Nx" claim.
+- **One-command reproduction**: copy-pasteable commands and random seeds.
+- **Mock vs Real-Infra**: state explicitly what was verified offline vs against real infrastructure, and list untested corners.
