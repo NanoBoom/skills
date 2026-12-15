@@ -1,4 +1,4 @@
-# Wishful-Empirical V2 Executable Playbook
+# Wishful-Empirical V3 Executable Playbook
 
 > Companion to `wishful-empirical/SKILL.md` (in this skill's directory). Orthogonal to `dev-orchestrator`: focuses strictly on executable exploration, fitness harnesses, modern empirical tools, and harness pruning across any language stack.
 
@@ -16,14 +16,17 @@ go test -bench=BenchmarkTarget -benchmem -run='^$' -count=6 ./pkg/target/... > /
 # Example (CLI / any language):
 # hyperfine --warmup 3 --runs 10 --export-json /tmp/bench_old.json '<baseline-cmd>'
 
-# 2) Test dual competing hypotheses in parallel linked git worktrees (Hypothesis A vs Hypothesis B)
+# 2) Test competing hypotheses in isolated linked git worktrees (Hypothesis A vs Hypothesis B)
 #    e.g., A = eliminate redundant parse/copy; B = precompiled read-only lookup table
+git worktree add ../wt-hyp-a -b exp/hyp-a
+# Run inside ../wt-hyp-a:
 <equivalence-test-command>
 go test -bench=BenchmarkTarget -benchmem -run='^$' -count=6 ./pkg/target/... > /tmp/bench_new.txt
 benchstat /tmp/bench_old.txt /tmp/bench_new.txt
 
-# 3) Auto-rollback rule: if equivalence fails OR speedup misses pre-registered statistical threshold (e.g. p >= 0.05)
-git checkout -- .
+# 3) Safe discard rule: if equivalence fails OR speedup misses pre-registered statistical threshold (e.g. p >= 0.05),
+#    remove the isolated worktree cleanly (never run destructive `git checkout -- .` on a dirty shared tree)
+git worktree remove --force ../wt-hyp-a && git branch -D exp/hyp-a
 ```
 
 - **`make this 100x faster`**: decompose cold and hot paths (decode / compute / lock / I/O / render), name components that would not change the conclusion even if reduced to zero, then challenge why repeated work exists at all. If the goal is physically unreachable, report measured speedup distribution, rerun command, and remaining lower bound.
@@ -44,12 +47,12 @@ git checkout -- .
 - Verify the property fails on pre-fix (or reversed-mutant) code and passes on fixed code; preserve minimal failing input and seed.
 - Stack tools: `go test -fuzz=FuzzX -fuzztime=30s`, `fast-check`, `Hypothesis`, `proptest` / `cargo-fuzz`. Explain any bug class better served by deterministic integration/real-infra tests.
 
-### 2.3 Diff-level mutation testing
+### 2.3 Diff-scoped mutation testing
 - Run `scripts/verify-slice.sh --mutate --diff-base HEAD <targets>`:
   - **Go**: `gremlins unleash --diff HEAD` (`go install github.com/go-gremlins/gremlins/cmd/gremlins@latest`)
-  - **JS/TS**: `stryker` (`npx stryker run`)
-  - **Python**: `mutmut` (`mutmut run`)
-  - **Rust**: `cargo-mutants` (`cargo mutants --in-diff`)
+  - **JS/TS**: `stryker run --mutate <changed-files>` (`npm i -D @stryker-mutator/core`)
+  - **Python**: `mutmut run --paths-to-mutate <changed-files>` (`uv tool install mutmut`)
+  - **Rust**: `cargo mutants --in-diff` (`cargo install cargo-mutants`)
 - Every surviving mutant covering a real invariant must be killed by stronger behavioral assertions.
 
 ### 2.4 `be empirical` & `prove empirically`
@@ -79,18 +82,20 @@ git checkout -- .
 
 ---
 
-## 5. Ratchet-to-Harness & Lightweight Harness Pruning Protocol
+## 5. Ratchet-to-Harness & Evidence-Driven Harness Pruning Protocol
 
 ### 5.1 Ratchet-to-Harness (mechanize every P0/P1 escape)
 When a defect escapes review or causes a cross-module regression, escalate it into code in priority order — never merely add prose to `AGENTS.md`:
 1. Compile-time types / constructor invariants;
-2. Architecture / harness consistency tests (e.g., dependency DAG, forbidden symbols, agent/skill parity, `SKILL.md` line budgets);
+2. Architecture / harness consistency tests (dependency DAG, forbidden symbols, agent/skill parity);
 3. Mechanical slice gate checks (`verify-slice.sh` / `.agents/verify-project.sh`);
 4. Virtual-clock (`synctest`) or fuzz/property regression tests.
 
-### 5.2 Micro-Benchmark Harness Pruning (A/B/C ablation)
-Periodically prune bloated rules/skills with a repeatable fixed-task benchmark:
-1. **Mechanize first**: convert checkable claims into code checks, verify they fail on violations, wire into CI, and delete duplicate prose (protect explicitly tagged human docs).
-2. **Pre-register rubric & keep threshold**: pick 1-2 real tasks with an objective 10-point external-behavior rubric + automated probes, and lock a retention threshold (e.g., longer instruction set must gain `>= +2` median points).
-3. **Run 3x3 isolated blind sessions**: compare **Arm A** (full instructions), **Arm B** (core domain guidance), and **Arm C** (minimal root rules) under identical code, model, tools, and mechanical gates; track never-opened files.
-4. **Blind judge & delete**: score anonymized diffs + probes, propose reviewable deletion patches for zero-lift rules, and cap surviving `SKILL.md` line budgets mechanically.
+Any remaining prompt rule must link to a real failing reproduction case; when the underlying model upgrades and passes that case natively, delete the rule.
+
+### 5.2 Stratified + Continuous-Evolution Harness Benchmark (Fixed Mechanical Gate)
+To prevent harness bloat and measure true orchestration lift:
+1. **Fix the mechanical gate `G`** across all compared arms (`C1` minimal + `G`, `M` minimal + 1 blind critic + `G`, current harness + `G`, candidate harness + `G`) so orchestration gains are never confounded with script upgrades.
+2. **Stratified Dev vs Frozen Held-Out Split**: cover low-risk local fixes, cross-module contract changes, high-risk concurrency/state/migration invariants, and simplification/perf tasks with **hidden adversarial oracles** kept outside agent workspaces. Tune only on Dev; verify on Held-Out.
+3. **Continuous Evolution Track**: run 5–7 sequential iterations (feature, bugfix, legacy compat, perf, concurrency, deprecated-feature deletion) on the *same* evolving codebase per arm, tracking cumulative hidden pass rate, regressions, net LOC, AST cyclomatic complexity, and public symbol growth.
+4. **Objective scoring first**: prefer executable hidden pass rates, AST complexity metrics, and wall-clock/call costs over LLM-as-Judge (if using a judge for maintainability, compare anonymized raw diffs pairwise without agent prose reports). Delete any rule or role that fails to justify its complexity cost.

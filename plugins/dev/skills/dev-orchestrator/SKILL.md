@@ -1,54 +1,51 @@
 ---
 name: dev-orchestrator
 description: >-
-  V2 guardrail-enforced multi-subagent software engineering orchestrator with
-  objective risk-tiering (Tier 0/1/2), 3 orthogonal clean-context roles
-  (dev:architect, dev:builder, dev:adversary), executable adversarial
-  verification, Wish Escalation, and mechanical slice gates. Activate
-  automatically for feature development, architecture design, bug fixing,
-  refactoring, code review, complexity reduction, or verification.
+  V3 dynamic, risk-floored multi-subagent software engineering orchestrator
+  with 3 permission-orthogonal roles (dev:builder, dev:critic, dev:verifier),
+  clean-context blind review, bounded structural remediation, and deterministic
+  mechanical verification (Gate G). Activate for feature work, bug fixing,
+  refactoring, review, complexity reduction, or verification.
 ---
 
-# Dev Orchestrator V2 — Objective Risk-Tiering & 3-Role Adversarial Loop
+# Dev Orchestrator V3 — Dynamic Planning with Risk-Triggered Verification Floors
 
-> The main session is a **Thin Orchestrator** owning risk tiering, clean-context dispatch, and mechanical gates. Ambitious goal exploration, fitness harnesses, and empirical convergence belong to the orthogonal `wishful-empirical` skill.
+> Give the model maximum engineering judgment on *how* to solve; enforce minimal, non-negotiable verification floors on *high-risk* decisions. Deep exploration, fitness harnesses, and empirical playbooks live in `wishful-empirical` (load only on demand).
 
-## 1. Objective Risk-Tier Fast/Slow Lanes
+## 1. Five Core Constraints
 
-High-risk areas (extend via `.agents/project-invariants.md` / `.agents/real-infra-paths`): concurrency/distributed state/CRDT, auth/security, billing/ledger, DB/cache/migrations, hot-path transport/protocols, bootstrap/deploy/infra.
+1. **Dynamic Planning (`Observe -> Assess Risk -> Select Capability -> Execute -> Evaluate -> Re-plan`)**: choose the cheapest sufficient next step from live facts. Never pre-schedule extra agents before diff evidence justifies them.
+2. **Risk-Triggered Verification Floors (asymmetric escalation)**:
+   - **Default floor**: `Build -> verify-slice.sh` (mechanical verification). Use for isolated bug fixes, mechanical symbol renames (even across many files), and local internal helpers.
+   - **Risk-triggered floor**: `Build -> Independent Blind Review (dev:critic) -> verify-slice.sh`. Triggered when the change touches high-risk domains (concurrency/state machines, auth/security, billing/ledger, persistence/migrations, protocols, infra), changes behavioral public/serialized contracts, or introduces cross-module coupling without mechanical equivalence proof. Large diff scope (`> 6–8` prod files) triggers risk re-evaluation, not automatic ceremony.
+   - **Asymmetry**: escalate anytime new facts warrant it; never unilaterally downgrade a triggered blind review unless the final diff is mechanically proven trivial (docs/comments/pure rename) or the user approves.
+3. **Independent Context & Three-Layer Permission Integrity**:
+   - `dev:critic` NEVER sees `dev:builder`'s chat history or rationale — pass only goal/memo, raw `git diff`, and `.agents/project-invariants.md` (if present).
+   - **Instance isolation**: a `dev:critic` instance that authored an upfront design MUST NOT be reused as the blind reviewer of the resulting implementation (spawn a fresh `dev:critic` instance).
+   - **Three-layer enforcement**: combine native sandbox/tool restrictions with workspace snapshots — run `verify-slice.sh --snapshot-save <file>` before dispatching `dev:critic` or `dev:verifier`, and verify afterward with `--snapshot-check <file> --expect no-changes` (`dev:critic`) or `--expect test-only` (`dev:verifier`).
+4. **Bounded Remediation (Subtraction-First & 2-Round Structural Circuit Breaker)**:
+   - Fixes follow **Delete/Unify -> Restructure -> Branch last**.
+   - Cap **structural** review-fix cycles at **2 rounds** (trivial lint/typo fixes do not consume structural rounds). On non-convergence, `VETO-REDESIGN`, or `ESCALATE`, stop patching and pivot to a fresh `dev:critic` redesign or user decision.
+5. **Evidence-Based Delivery**:
+   - Run `scripts/verify-slice.sh` (in this skill's directory, or `./scripts/verify-slice.sh` in the repo). Respect target-repo native checks and coverage config (never impose artificial coverage floors). Claims without raw tool output are invalid; report Mock vs Real-Infra boundaries honestly (`--real-infra` requires `.agents/verify-project.sh`).
 
-| Tier | Objective trigger | Execution lane | Model/effort routing |
-|------|-------------------|----------------|----------------------|
-| **Tier 0** (Fast) | `<= 2` prod files, no public/exported signature change, no high-risk area | `dev:builder` (Red-Green TDD) -> `verify-slice.sh` (optional `dev:adversary`) | Fast coding model |
-| **Tier 1** (Standard) | `3-6` prod files **or** public signature change, no high-risk area | `dev:builder` -> `dev:adversary` (blind `--test-only`) -> `[dev:builder <-> dev:adversary <= 2 rounds]` | Balanced `dev:builder`; high-reasoning `dev:adversary` |
-| **Tier 2** (High-Risk) | `> 6` prod files (must split into `<= 6-8` file vertical slices), high-risk area, or 2-round circuit breaker | `dev:architect` (Executable Spec) -> **parallel** `dev:builder` (impl) + `dev:adversary` (spec-driven adversarial/property tests) -> `dev:adversary` blind audit (`--test-only`; `--mutate` on critical diffs) -> `[dev:builder <-> dev:adversary <= 2 rounds]` | Highest reasoning for `dev:architect` & `dev:adversary`; strong coding model for `dev:builder` |
+## 2. On-Demand Capability Activation (Post-Evidence)
 
-- **Dual-hostility subtraction audit**: on high-risk or `delete half` campaigns, dispatch a **second parallel `dev:adversary`** focused purely on Occam subtraction hostility — zero added wall-clock latency, maximum deletion rigor.
-- **Multi-slice worktree parallelism**: disjoint vertical slices run in parallel linked `git worktree`s (e.g., via `herdr` or `git worktree add`), merging only after each slice passes `verify-slice.sh`.
-- **Wish Escalation Trigger (anti-Tier-0 patch inertia)**: if any lane discovers it is patching a recurring symptom, maintaining duplicate implementations, or adding a flag/special-case to mask structure, STOP patching immediately and escalate to Tier 2 + `wishful-empirical` (`delete half` / redesign).
+| Capability | Activate ONLY when evidence justifies it | Owner |
+|------------|------------------------------------------|-------|
+| Requirement Sharpening | Ambiguity affects observable behavior | Main + `wishful-empirical` |
+| Boundary Design Memo (`<= 45` lines) | Non-obvious multi-subsystem design or circuit-breaker redesign | Fresh `dev:critic` (read-only) |
+| Blind Correctness Review | Risk floor triggered or unexpected coupling found | Fresh `dev:critic` (`--expect no-changes`) |
+| Focused Ablation Review | **Post-diff**: diff adds new abstractions/flags/layers, bloats LOC, or task is `delete half` | Parallel `dev:critic` (subtraction focus) |
+| Executable Adversarial Verifier | **Post-review**: critic flags untestable race/property/perf gap, or user requests fuzz/bench proof | `dev:verifier` (`--expect test-only`) |
+| Worktree Parallelism | Independent competing hypotheses or disjoint slices | Linked `git worktree` |
 
-## 2. Five Non-Negotiable Hard Guardrails
-
-1. **Thin context**: hold only (a) goal & risk tier, (b) verified facts & open risks, (c) Executable Spec path (if any), and (d) subagent verdicts + `verify-slice.sh` output. Never read large source trees or edit non-trivial prod code in the main session.
-2. **Vertical slice ceiling (`<= 6-8` prod files)**: split larger work into independently buildable, testable vertical slices and close them in dependency order.
-3. **Strict blind isolation**: `dev:adversary` NEVER sees `dev:builder`'s chat history or excuses — pass only Executable Spec, raw `git diff`, and `.agents/project-invariants.md` (if present). Both blocking outputs (Executable Counterexamples/QA + Itemized Occam Ablation) are mandatory to `PASS`.
-4. **Subtraction-first & 2-round circuit breaker**: `dev:builder` fixes follow **Delete/Unify -> Restructure -> Branch last**. Cap `dev:adversary <-> dev:builder` at **2 rounds**; on non-convergence, `VETO-REDESIGN`, or `RECOMMEND_CIRCUIT_BREAKER`, halt patching and route to `dev:architect` for redesign.
-5. **Honest mechanical gate**: production changes require real output from `scripts/verify-slice.sh` (in this skill's directory, or `./scripts/verify-slice.sh` in the repo): anti-reward-hacking scan, reverse-dep tests, `>= 90%` coverage, linter/arch checks, and path-driven `--real-infra` (`--allow-offline-mock` is strictly `OFFLINE-MOCK WIP ONLY (NOT MERGEABLE)`).
-
-## 3. Project Overlays (Auto-Detected)
-
-Pass any present target-repo overlays to subagents:
-- `AGENTS.md` / `CLAUDE.md`: root steering rules.
-- `.agents/project-invariants.md`: non-mockable runtime/DB/cache/protocol pitfalls.
-- `.agents/verify-project.sh`: custom project gate auto-run by `scripts/verify-slice.sh`.
-- `.agents/real-infra-paths`: optional path regexes/prefixes requiring `--real-infra`.
-
-## 4. Roles & Cross-Harness Dispatch
+## 3. Roles, Overlays & Cross-Harness Dispatch
 
 | Role | Permission | Responsibility |
 |------|------------|----------------|
-| `dev:architect` | `read-only` | Tier 2 / circuit-breaker redesign; outputs Executable Spec (`references/micro-spec-template.md`) |
-| `dev:builder` | `workspace-write` | Red-Green TDD + subtraction-first fixes; `WISH_ESCALATION` / `RECOMMEND_CIRCUIT_BREAKER` triggers |
-| `dev:adversary` | `test-write` (no prod edits) | Executable counterexamples (virtual-clock/fuzz) + itemized Occam ablation + empirical QA (`--test-only`) |
+| `dev:builder` | `workspace-write` | TDD implementation, refactoring, subtraction-first fixes; escalates recurring patch inertia (`ESCALATE`) |
+| `dev:critic` | `read-only` (+ `--expect no-changes`) | Clean-context blind review, focused Occam ablation, or `<= 45`-line boundary design (one job per instance) |
+| `dev:verifier` | `test-write` (+ `--expect test-only`) | On-demand independent adversarial/property/virtual-clock tests and diff-scoped `--mutate` verification |
 
-Outside Claude Code, adapters rewrite `dev:<agent>` to `dev__<agent>`. In Antigravity (AGY), load `.agents/agents/dev__<agent>.md` (or `~/.gemini/config/agents/dev__<agent>.md`) via `define_subagent` (`EnableWriteTools: false` for `dev:architect`; `true` for `dev:builder` and `dev:adversary`) and `invoke_subagent`. Without subagent dispatch, execute each role in clean sequential turns clearing assumptions before blind audit.
+Pass target-repo overlays (`AGENTS.md`/`CLAUDE.md`, `.agents/project-invariants.md`, `.agents/verify-project.sh`, `.agents/real-infra-paths`) when present. Outside Claude Code, adapters rewrite `dev:<agent>` to `dev__<agent>`. In Antigravity (AGY), load `.agents/agents/dev__<agent>.md` (or `~/.gemini/config/agents/dev__<agent>.md`) via `define_subagent` (`EnableWriteTools: false` for `dev:critic`; `true` for `dev:builder` and `dev:verifier`). Without subagent dispatch, execute each role in clean sequential turns.

@@ -11,9 +11,9 @@
   "plugins": [
     {
       "name": "dev",
-      "description": "V2 guardrail-enforced multi-subagent engineering workflow with objective risk-tiering (Tier 0/1/2), 3 orthogonal roles (architect, builder, adversary), Executable Specs, Wish Escalation, mechanical anti-cheat/real-infra/mutation slice gates, and Executable Wishful-Empirical playbooks",
+      "description": "V3 dynamic, risk-floored multi-subagent engineering workflow with 3 permission-orthogonal roles (builder, critic, verifier), clean-context blind review with workspace snapshot integrity, bounded structural remediation, deterministic Gate G verification, and an orthogonal Wishful-Empirical engine",
       "source": "./plugins/dev",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "category": "development",
       "license": "MIT",
       "strict": true,

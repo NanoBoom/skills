@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
-# Universal deterministic mechanical verification gate for vertical slices (V2).
-# Language-agnostic core (Path-Driven REAL-INFRA Gate / Anti-Reward-Hacking /
-# --test-only / Slice Budget / Secret Guard) + stack auto-detection
-# (Go / Node-TS / Python / Rust) + diff-level mutation testing + optional
-# project hooks (.agents/verify-project.sh, .agents/real-infra-paths).
-# Compatible with macOS default Bash 3.2+ and Linux Bash.
+# Universal deterministic mechanical verification gate (Gate G).
+# Language-agnostic core:
+#   - Workspace snapshot integrity (--snapshot-save / --snapshot-check --expect no-changes|test-only)
+#   - Diff telemetry, soft slice-size warning, secret guard, anti-reward-hacking scan
+#   - Honest real-infra path gate (requires .agents/verify-project.sh for --real-infra)
+#   - Project overlay hook (.agents/verify-project.sh) + clean stack fallback (Go/Node/Python/Rust)
+#   - Diff-scoped mutation testing (--mutate)
+# Compatible with macOS Bash 3.2+ and Linux Bash.
 #
 # Usage:
-#   verify-slice.sh                          # auto-detect stack & changed scope
-#   verify-slice.sh --all                    # verify entire repository
-#   verify-slice.sh --test-only              # fail if any production file changed
-#   verify-slice.sh --strict                 # fail if stack linter/coverage tool missing
-#   verify-slice.sh --mutate --diff-base HEAD # run diff-level mutation testing
-#   verify-slice.sh --real-infra             # mark REAL-INFRA VERIFIED run
+#   verify-slice.sh                                        # auto-detect stack & changed scope
+#   verify-slice.sh --snapshot-save /tmp/snap.sha256       # save workspace integrity snapshot
+#   verify-slice.sh --snapshot-check /tmp/snap.sha256 --expect no-changes|test-only
+#   verify-slice.sh --min-cover 90                         # explicitly enforce coverage floor
+#   verify-slice.sh --test-only                            # fail if diff vs --diff-base touches prod files
+#   verify-slice.sh --mutate --diff-base HEAD              # diff-scoped mutation testing
+#   verify-slice.sh --real-infra                           # requires .agents/verify-project.sh
 
 set -euo pipefail
 
-MIN_COVER="${MIN_COVER:-90.0}"
+MIN_COVER="${MIN_COVER:-}"
 MAX_SLICE_FILES="${MAX_SLICE_FILES:-8}"
 DIFF_BASE="${DIFF_BASE:-HEAD}"
 STACK="auto"
@@ -27,25 +30,34 @@ ALLOW_OFFLINE_MOCK=0
 TEST_ONLY=0
 RUN_MUTATE=0
 STRICT_MODE=0
+SNAPSHOT_SAVE=""
+SNAPSHOT_CHECK=""
+SNAPSHOT_EXPECT=""
 EXPLICIT_TARGETS=()
+
+# Test/non-production path filter (supports nested tests/, test/, __tests__/ trees)
+NON_PROD_REGEX='(^docs/|^\.agents/|^\.claude/|^\.pi/|^\.codex/|\.md$|_test\.[^/]+$|\.test\.[^/]+$|\.spec\.[^/]+$|(^|/)tests?/|(^|/)__tests__/|(^|/)test_[^/]+\.py$|(^|/)conftest\.py$)'
 
 usage() {
   cat <<'EOF'
 Usage: verify-slice.sh [options] [targets...]
 
 Options:
-  --all                 Verify entire repository instead of only changed scope
-  --min-cover <pct>     Minimum required coverage % (default: 90.0)
-  --max-files <n>       Warn if changed production files exceed N (default: 8)
-  --stack <name>        Force stack: auto | go | node | python | rust | none
-  --hook-only           Run only universal telemetry + .agents/verify-project.sh
-  --real-infra          Tag report as REAL-INFRA VERIFIED (required on real-infra paths)
-  --allow-offline-mock  Local WIP escape hatch for real-infra paths (NOT MERGEABLE)
-  --test-only           Fail if diff/untracked files touch any production file
-  --mutate              Run diff-level mutation testing (gremlins/stryker/mutmut/cargo-mutants)
-  --diff-base <ref>     Git ref for diff/anti-cheat/mutation checks (default: HEAD)
-  --strict              Fail if required stack linter or coverage tool is missing
-  -h, --help            Show this help message
+  --snapshot-save <file>        Save SHA-256 manifest of current workspace files (no repo mutation)
+  --snapshot-check <file>       Compare current workspace against saved snapshot
+  --expect <mode>               With --snapshot-check: no-changes | test-only
+  --all                         Verify entire repository instead of only changed scope
+  --min-cover <pct>             Explicitly enforce minimum coverage % (default: respect project config)
+  --max-files <n>               Soft warning if changed production files exceed N (default: 8)
+  --stack <name>                Force stack: auto | go | node | python | rust | none
+  --hook-only                   Run only universal telemetry + .agents/verify-project.sh
+  --real-infra                  Execute real-infra checks (requires .agents/verify-project.sh)
+  --allow-offline-mock          Local WIP escape hatch for real-infra paths (NOT MERGEABLE)
+  --test-only                   Fail if diff vs --diff-base touches any production file
+  --mutate                      Run diff-scoped mutation testing
+  --diff-base <ref>             Git ref for diff/anti-cheat/mutation checks (default: HEAD)
+  --strict                      Fail if required stack linter or coverage tool is missing
+  -h, --help                    Show this help message
 EOF
 }
 
@@ -59,6 +71,9 @@ require_arg() {
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --snapshot-save) require_arg "$1" "${2:-}"; SNAPSHOT_SAVE="$2"; shift 2 ;;
+    --snapshot-check) require_arg "$1" "${2:-}"; SNAPSHOT_CHECK="$2"; shift 2 ;;
+    --expect) require_arg "$1" "${2:-}"; SNAPSHOT_EXPECT="$2"; shift 2 ;;
     --all) RUN_ALL=1; shift ;;
     --min-cover) require_arg "$1" "${2:-}"; MIN_COVER="$2"; shift 2 ;;
     --max-files) require_arg "$1" "${2:-}"; MAX_SLICE_FILES="$2"; shift 2 ;;
@@ -79,6 +94,96 @@ done
 
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
+
+hash_file() {
+  local f="$1"
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$f" | awk '{print $1}'
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$f" | awk '{print $1}'
+  else
+    cksum "$f" | awk '{print $1 ":" $2}'
+  fi
+}
+
+build_workspace_snapshot() {
+  local out_file="$1"
+  local file_list
+  file_list="$(
+    {
+      git ls-files 2>/dev/null || true
+      git ls-files --others --exclude-standard 2>/dev/null || true
+    } | awk 'NF && !seen[$0]++' | LC_ALL=C sort
+  )"
+  : > "$out_file"
+  [ -z "$file_list" ] && return 0
+  while IFS= read -r rel; do
+    [ -z "$rel" ] && continue
+    if [ -f "$rel" ]; then
+      printf '%s\t%s\n' "$(hash_file "$rel")" "$rel" >> "$out_file"
+    elif [ -L "$rel" ]; then
+      printf 'SYMLINK:%s\t%s\n' "$(readlink "$rel")" "$rel" >> "$out_file"
+    fi
+  done <<< "$file_list"
+}
+
+if [ -n "$SNAPSHOT_SAVE" ]; then
+  mkdir -p "$(dirname "$SNAPSHOT_SAVE")"
+  build_workspace_snapshot "$SNAPSHOT_SAVE"
+  echo "[PASS] Workspace snapshot saved to $SNAPSHOT_SAVE"
+  exit 0
+fi
+
+if [ -n "$SNAPSHOT_CHECK" ]; then
+  if [ ! -f "$SNAPSHOT_CHECK" ]; then
+    echo "[FAIL] Snapshot file not found: $SNAPSHOT_CHECK" >&2
+    exit 2
+  fi
+  case "$SNAPSHOT_EXPECT" in
+    no-changes|test-only) ;;
+    *)
+      echo "[ERROR] --snapshot-check requires --expect no-changes|test-only" >&2
+      exit 2
+      ;;
+  esac
+  tmp_snap="$(mktemp "${TMPDIR:-/tmp}/verify-slice-snap.XXXXXX")"
+  trap 'rm -f "$tmp_snap"' EXIT
+  build_workspace_snapshot "$tmp_snap"
+
+  DELTA_FILES="$(
+    awk -F'\t' '
+      NR==FNR { old[$2]=$1; next }
+      {
+        cur[$2]=$1
+        if (!($2 in old) || old[$2] != $1) print $2
+      }
+      END {
+        for (k in old) {
+          if (!(k in cur)) print k
+        }
+      }
+    ' "$SNAPSHOT_CHECK" "$tmp_snap" | awk 'NF && !seen[$0]++' | LC_ALL=C sort
+  )"
+
+  if [ "$SNAPSHOT_EXPECT" = "no-changes" ]; then
+    if [ -n "$DELTA_FILES" ]; then
+      echo "[FAIL] Snapshot violation (--expect no-changes): files modified/added/deleted:" >&2
+      printf '%s\n' "$DELTA_FILES" | sed 's/^/  - /' >&2
+      exit 1
+    fi
+    echo "[PASS] Workspace integrity verified (--expect no-changes): 0 files changed"
+    exit 0
+  else
+    DELTA_PROD="$(printf '%s\n' "$DELTA_FILES" | grep -Ev "$NON_PROD_REGEX" | awk 'NF' || true)"
+    if [ -n "$DELTA_PROD" ]; then
+      echo "[FAIL] Snapshot violation (--expect test-only): production file(s) modified/added/deleted:" >&2
+      printf '%s\n' "$DELTA_PROD" | sed 's/^/  - /' >&2
+      exit 1
+    fi
+    echo "[PASS] Workspace integrity verified (--expect test-only): 0 production files changed"
+    exit 0
+  fi
+fi
 
 if [ "$STACK" = "auto" ]; then
   if [ -f "go.mod" ]; then
@@ -108,7 +213,12 @@ CHANGED_FILES="$(
   } | awk 'NF && !seen[$0]++'
 )"
 
-# Path-driven mandatory REAL-INFRA gate (extensible via REAL_INFRA_PATH_REGEX or .agents/real-infra-paths)
+HAS_PROJECT_HOOK=0
+if [ -f "$REPO_ROOT/.agents/verify-project.sh" ]; then
+  HAS_PROJECT_HOOK=1
+fi
+
+# Path-driven real-infra gate (extensible via REAL_INFRA_PATH_REGEX or .agents/real-infra-paths)
 DEFAULT_INFRA_REGEX='^(migrations|db/migrations|prisma/migrations|deploy|infra|internal/infra|terraform|helm|k8s)(/|$)|(^|/)docker-compose[^/]*\.ya?ml$'
 if [ -n "${REAL_INFRA_PATH_REGEX:-}" ]; then
   INFRA_REGEX="$REAL_INFRA_PATH_REGEX"
@@ -124,27 +234,35 @@ if [ -n "$CHANGED_FILES" ] && [ -n "$INFRA_REGEX" ]; then
   INFRA_TOUCHED="$(printf '%s\n' "$CHANGED_FILES" | grep -E "$INFRA_REGEX" || true)"
 fi
 
+# Honest real-infra status: never stamp REAL-INFRA VERIFIED without an actual project verification hook
 if [ "$REAL_INFRA" -eq 1 ]; then
-  VERIFY_MODE="REAL-INFRA VERIFIED"
+  if [ "$HAS_PROJECT_HOOK" -ne 1 ]; then
+    echo "[FAIL] --real-infra requires .agents/verify-project.sh to execute real-infrastructure checks (honor-system stamps are forbidden)." >&2
+    exit 1
+  fi
+  VERIFY_MODE="REAL-INFRA VERIFIED (via .agents/verify-project.sh)"
 elif [ -n "$INFRA_TOUCHED" ]; then
   if [ "$ALLOW_OFFLINE_MOCK" -eq 1 ]; then
     VERIFY_MODE="OFFLINE-MOCK WIP ONLY (NOT MERGEABLE)"
   else
     echo "[FAIL] BLOCKED_NEEDS_REAL_INFRA: Changes touch real-infrastructure paths without --real-infra:" >&2
     printf '%s\n' "$INFRA_TOUCHED" | sed 's/^/  - /' >&2
-    echo "       Re-run with --real-infra against real dependencies," >&2
+    echo "       Configure .agents/verify-project.sh and re-run with --real-infra," >&2
     echo "       or pass --allow-offline-mock strictly for local WIP (NOT MERGEABLE)." >&2
     exit 1
   fi
 elif [ "$ALLOW_OFFLINE_MOCK" -eq 1 ]; then
   VERIFY_MODE="OFFLINE-MOCK WIP ONLY (NOT MERGEABLE)"
 else
-  VERIFY_MODE="OFFLINE-MOCK ONLY"
+  VERIFY_MODE="OFFLINE-LOCAL ONLY"
 fi
 
+COVER_LABEL="${MIN_COVER:+${MIN_COVER}%}"
+COVER_LABEL="${COVER_LABEL:-project-default}"
+
 echo "================================================================"
-echo " Universal Mechanical Slice Gate (V2)"
-echo " Stack: $STACK | Mode: $VERIFY_MODE | Min Coverage: ${MIN_COVER}% | Base: $DIFF_BASE"
+echo " Universal Mechanical Slice Gate (Gate G)"
+echo " Stack: $STACK | Mode: $VERIFY_MODE | Coverage Floor: $COVER_LABEL | Base: $DIFF_BASE"
 echo "================================================================"
 
 if [ "$VERIFY_MODE" = "OFFLINE-MOCK WIP ONLY (NOT MERGEABLE)" ]; then
@@ -156,16 +274,12 @@ if [ "$VERIFY_MODE" = "OFFLINE-MOCK WIP ONLY (NOT MERGEABLE)" ]; then
 fi
 
 echo ""
-echo "[1/4] Diff, Slice Budget, Secret & Anti-Reward-Hacking Telemetry"
+echo "[1/4] Diff, Scope Telemetry, Secret & Anti-Reward-Hacking Scan"
 
 PROD_FILES=""
 PROD_COUNT=0
 if [ -n "$CHANGED_FILES" ]; then
-  PROD_FILES="$(
-    printf '%s\n' "$CHANGED_FILES" \
-      | grep -Ev '(^docs/|^\.agents/|^\.claude/|^\.pi/|^\.codex/|\.md$|_test\.[^/]+$|\.test\.[^/]+$|\.spec\.[^/]+$|(^|/)tests?/[^/]+$|(^|/)test_[^/]+\.py$|(^|/)conftest\.py$)' \
-      | awk 'NF' || true
-  )"
+  PROD_FILES="$(printf '%s\n' "$CHANGED_FILES" | grep -Ev "$NON_PROD_REGEX" | awk 'NF' || true)"
   if [ -n "$PROD_FILES" ]; then
     PROD_COUNT="$(printf '%s\n' "$PROD_FILES" | awk 'NF { c++ } END { print c+0 }')"
   fi
@@ -177,17 +291,17 @@ else
   DIFF_STATS="n/a (diff base $DIFF_BASE not found)"
 fi
 
-echo "  Changed production files : $PROD_COUNT (slice budget <= $MAX_SLICE_FILES)"
+echo "  Changed production files : $PROD_COUNT (soft guidance <= $MAX_SLICE_FILES)"
 echo "  Git diff net lines       : $DIFF_STATS"
 
 if [ "$TEST_ONLY" -eq 1 ] && [ "$PROD_COUNT" -gt 0 ]; then
-  echo "  [FAIL] --test-only violation: production file(s) modified or added:" >&2
+  echo "  [FAIL] --test-only violation: production file(s) changed vs $DIFF_BASE:" >&2
   printf '%s\n' "$PROD_FILES" | sed 's/^/    - /' >&2
   exit 1
 fi
 
 if [ "$PROD_COUNT" -gt "$MAX_SLICE_FILES" ]; then
-  echo "  [WARN] Slice touches $PROD_COUNT production files (> $MAX_SLICE_FILES). Consider vertical slicing or ablation review."
+  echo "  [WARN] Diff touches $PROD_COUNT production files (> $MAX_SLICE_FILES); re-evaluate risk/scope or request blind review."
 fi
 
 if git diff --cached --name-only 2>/dev/null | grep -Eq '(^|/)\.env(\.|$)'; then
@@ -206,7 +320,7 @@ fi
 
 # Diff-level Anti-Reward-Hacking scan across Go / JS-TS / Python / Rust
 scan_code_line_awk='
-function check_line(file, lineno, content,    trimmed, ext) {
+function check_line(file, lineno, content,    trimmed) {
   trimmed = content
   sub(/^[[:space:]]+/, "", trimmed)
   if (file ~ /\.(go)$/) {
@@ -392,31 +506,32 @@ run_go_gate() {
   [ "$test_exit" -ne 0 ] && return "$test_exit"
 
   cover_failed=0
-  echo "  Per-package coverage summary:"
-  while IFS= read -r line; do
-    local pkg pct
-    pkg="$(printf '%s\n' "$line" | awk '{print $2}')"
-    pct="$(printf '%s\n' "$line" | sed -n 's/.*coverage: \([0-9.]*\)% of statements.*/\1/p')"
-    [ -z "$pct" ] && continue
-    if awk -v p="$pct" -v m="$MIN_COVER" 'BEGIN { exit !(p + 0.0 >= m + 0.0) }'; then
-      printf "    [PASS] %-52s %6s%%\n" "$pkg" "$pct"
-    else
-      printf "    [FAIL] %-52s %6s%% (< %s%%)\n" "$pkg" "$pct" "$MIN_COVER"
-      cover_failed=1
-    fi
-  done < <(grep 'coverage: [0-9.]*% of statements' "$test_log" || true)
-
   cover_blocks="$(awk 'NR > 1 && NF { c++ } END { print c+0 }' "$cover_file" 2>/dev/null || echo 0)"
   if [ "$cover_blocks" -gt 0 ]; then
     total_pct="$(go tool cover -func="$cover_file" 2>/dev/null | awk '/^total:/ {gsub("%","",$3); print $3}')"
-    if [ -n "$total_pct" ]; then
-      echo "  Aggregate statement coverage: ${total_pct}% (required >= ${MIN_COVER}%)"
-      if ! awk -v p="$total_pct" -v m="$MIN_COVER" 'BEGIN { exit !(p + 0.0 >= m + 0.0) }'; then
+    if [ -n "$MIN_COVER" ]; then
+      echo "  Per-package coverage enforcement (>= ${MIN_COVER}%):"
+      while IFS= read -r line; do
+        local pkg pct
+        pkg="$(printf '%s\n' "$line" | awk '{print $2}')"
+        pct="$(printf '%s\n' "$line" | sed -n 's/.*coverage: \([0-9.]*\)% of statements.*/\1/p')"
+        [ -z "$pct" ] && continue
+        if awk -v p="$pct" -v m="$MIN_COVER" 'BEGIN { exit !(p + 0.0 >= m + 0.0) }'; then
+          printf "    [PASS] %-52s %6s%%\n" "$pkg" "$pct"
+        else
+          printf "    [FAIL] %-52s %6s%% (< %s%%)\n" "$pkg" "$pct" "$MIN_COVER"
+          cover_failed=1
+        fi
+      done < <(grep 'coverage: [0-9.]*% of statements' "$test_log" || true)
+      if [ -n "$total_pct" ] && ! awk -v p="$total_pct" -v m="$MIN_COVER" 'BEGIN { exit !(p + 0.0 >= m + 0.0) }'; then
         cover_failed=1
       fi
+      echo "  Aggregate statement coverage: ${total_pct:-n/a}% (required >= ${MIN_COVER}%)"
+    else
+      echo "  Aggregate statement coverage: ${total_pct:-n/a}% (telemetry only; pass --min-cover to enforce)"
     fi
   else
-    echo "  [INFO] No production statements in target package(s) ([no statements]); coverage % gate N/A."
+    echo "  [INFO] No production statements in target package(s); coverage N/A."
   fi
 
   [ "$cover_failed" -eq 0 ] || return 1
@@ -428,19 +543,38 @@ run_go_gate() {
 }
 
 run_python_gate() {
+  local py_runner=()
+  local ruff_runner=()
+  if command -v pytest >/dev/null 2>&1; then
+    py_runner=("pytest")
+  elif [ -f "uv.lock" ] && command -v uv >/dev/null 2>&1; then
+    py_runner=("uv" "run" "pytest")
+  fi
+
   if command -v ruff >/dev/null 2>&1; then
-    ruff check .
+    ruff_runner=("ruff")
+  elif [ -f "uv.lock" ] && command -v uv >/dev/null 2>&1; then
+    ruff_runner=("uv" "run" "ruff")
+  fi
+
+  if [ "${#ruff_runner[@]}" -gt 0 ]; then
+    "${ruff_runner[@]}" check .
   elif [ "$STRICT_MODE" -eq 1 ]; then
     echo "  [FAIL] --strict requires ruff on PATH." >&2
     return 1
   else
     echo "  [WARN] ruff not found on PATH; skipped."
   fi
-  if command -v pytest >/dev/null 2>&1; then
+
+  if [ "${#py_runner[@]}" -gt 0 ]; then
+    local pytest_args=()
+    if [ -n "$MIN_COVER" ]; then
+      pytest_args+=("--cov" "--cov-fail-under=$MIN_COVER")
+    fi
     if [ "${#EXPLICIT_TARGETS[@]}" -gt 0 ]; then
-      pytest --cov --cov-fail-under="$MIN_COVER" ${EXPLICIT_TARGETS[@]+"${EXPLICIT_TARGETS[@]}"}
+      "${py_runner[@]}" ${pytest_args[@]+"${pytest_args[@]}"} ${EXPLICIT_TARGETS[@]+"${EXPLICIT_TARGETS[@]}"}
     else
-      pytest --cov --cov-fail-under="$MIN_COVER"
+      "${py_runner[@]}" ${pytest_args[@]+"${pytest_args[@]}"}
     fi
   elif [ "$STRICT_MODE" -eq 1 ]; then
     echo "  [FAIL] --strict requires pytest on PATH." >&2
@@ -475,7 +609,7 @@ run_node_gate() {
     echo "  [FAIL] --strict requires a \"test\" script in package.json." >&2
     return 1
   else
-    echo "  [WARN] No \"test\" script in package.json; add coverage enforcement in .agents/verify-project.sh."
+    echo "  [WARN] No \"test\" script in package.json; configure .agents/verify-project.sh."
   fi
 }
 
@@ -486,87 +620,92 @@ run_rust_gate() {
     echo "  [FAIL] --strict requires cargo clippy." >&2
     return 1
   fi
-  if cargo llvm-cov --version >/dev/null 2>&1; then
-    cargo llvm-cov --fail-under-lines "$MIN_COVER"
-  elif [ "$STRICT_MODE" -eq 1 ]; then
-    echo "  [FAIL] --strict requires cargo-llvm-cov for coverage enforcement." >&2
-    return 1
+  if [ -n "$MIN_COVER" ]; then
+    if cargo llvm-cov --version >/dev/null 2>&1; then
+      cargo llvm-cov --fail-under-lines "$MIN_COVER"
+    else
+      echo "  [FAIL] --min-cover on Rust requires cargo-llvm-cov." >&2
+      return 1
+    fi
   else
     cargo test
-    echo "  [WARN] cargo-llvm-cov not installed; line coverage threshold (${MIN_COVER}%) not enforced automatically."
   fi
 }
 
 run_mutation_gate() {
+  if [ "$RUN_MUTATE" -ne 1 ]; then
+    echo "  [INFO] Mutation testing skipped (on-demand; pass --mutate for critical diffs)."
+    return 0
+  fi
   case "$STACK" in
     go)
-      if [ "$RUN_MUTATE" -eq 1 ]; then
-        if ! command -v gremlins >/dev/null 2>&1; then
-          echo "  [FAIL] --mutate requires gremlins on PATH. Install with:" >&2
-          echo "         go install github.com/go-gremlins/gremlins/cmd/gremlins@latest" >&2
-          return 1
-        fi
-        if [ "${#GO_RESOLVED_PKGS[@]}" -gt 0 ]; then
-          gremlins unleash --diff "$DIFF_BASE" "${GO_RESOLVED_PKGS[@]}"
-        else
-          gremlins unleash --diff "$DIFF_BASE" ./...
-        fi
+      if ! command -v gremlins >/dev/null 2>&1; then
+        echo "  [FAIL] --mutate requires gremlins on PATH (go install github.com/go-gremlins/gremlins/cmd/gremlins@latest)." >&2
+        return 1
+      fi
+      if [ "${#GO_RESOLVED_PKGS[@]}" -gt 0 ]; then
+        gremlins unleash --diff "$DIFF_BASE" "${GO_RESOLVED_PKGS[@]}"
       else
-        if ! command -v gremlins >/dev/null 2>&1; then
-          echo "  [INFO] Mutation testing skipped (gremlins not installed; install via: go install github.com/go-gremlins/gremlins/cmd/gremlins@latest)."
-        else
-          echo "  [INFO] Mutation testing skipped (pass --mutate to run gremlins unleash --diff $DIFF_BASE)."
-        fi
+        gremlins unleash --diff "$DIFF_BASE" ./...
       fi
       ;;
     node)
-      if [ "$RUN_MUTATE" -eq 1 ]; then
-        if command -v stryker >/dev/null 2>&1; then
-          stryker run
-        elif [ -x "./node_modules/.bin/stryker" ]; then
-          ./node_modules/.bin/stryker run
-        else
-          echo "  [FAIL] --mutate requires stryker. Install with: npm i -D @stryker-mutator/core" >&2
-          return 1
-        fi
+      local changed_js
+      changed_js="$(printf '%s\n' "$PROD_FILES" | grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' | paste -sd ',' - || true)"
+      if [ -z "$changed_js" ]; then
+        echo "  [INFO] No changed JS/TS production files for diff-scoped mutation."
+        return 0
+      fi
+      if command -v stryker >/dev/null 2>&1; then
+        stryker run --mutate "$changed_js"
+      elif [ -x "./node_modules/.bin/stryker" ]; then
+        ./node_modules/.bin/stryker run --mutate "$changed_js"
       else
-        echo "  [INFO] Mutation testing skipped (pass --mutate to run stryker)."
+        echo "  [FAIL] --mutate requires stryker (npm i -D @stryker-mutator/core)." >&2
+        return 1
       fi
       ;;
     python)
-      if [ "$RUN_MUTATE" -eq 1 ]; then
-        if ! command -v mutmut >/dev/null 2>&1; then
-          echo "  [FAIL] --mutate requires mutmut on PATH. Install with: uv tool install mutmut" >&2
-          return 1
-        fi
-        mutmut run
-      else
-        echo "  [INFO] Mutation testing skipped (pass --mutate to run mutmut)."
+      local changed_py
+      changed_py="$(printf '%s\n' "$PROD_FILES" | grep -E '\.py$' | paste -sd ',' - || true)"
+      if [ -z "$changed_py" ]; then
+        echo "  [INFO] No changed Python production files for diff-scoped mutation."
+        return 0
       fi
+      if ! command -v mutmut >/dev/null 2>&1; then
+        echo "  [FAIL] --mutate requires mutmut on PATH (uv tool install mutmut)." >&2
+        return 1
+      fi
+      mutmut run --paths-to-mutate "$changed_py"
       ;;
     rust)
-      if [ "$RUN_MUTATE" -eq 1 ]; then
-        if ! cargo mutants --version >/dev/null 2>&1; then
-          echo "  [FAIL] --mutate requires cargo-mutants. Install with: cargo install cargo-mutants" >&2
-          return 1
-        fi
-        cargo mutants --in-diff <(git diff "$DIFF_BASE")
-      else
-        echo "  [INFO] Mutation testing skipped (pass --mutate to run cargo mutants)."
+      if ! cargo mutants --version >/dev/null 2>&1; then
+        echo "  [FAIL] --mutate requires cargo-mutants (cargo install cargo-mutants)." >&2
+        return 1
       fi
+      cargo mutants --in-diff <(git diff "$DIFF_BASE")
       ;;
     *)
-      if [ "$RUN_MUTATE" -eq 1 ]; then
-        echo "  [INFO] --mutate set on stack=$STACK; enforce mutation testing in .agents/verify-project.sh."
-      else
-        echo "  [INFO] Mutation testing skipped (pass --mutate when configured)."
-      fi
+      echo "  [INFO] --mutate on stack=$STACK delegates to .agents/verify-project.sh."
       ;;
   esac
 }
 
 echo ""
-echo "[2/4] Language Stack Gate ($STACK)"
+echo "[2/4] Project Overlay Gate (.agents/verify-project.sh)"
+if [ "$HAS_PROJECT_HOOK" -eq 1 ]; then
+  export REPO_ROOT VERIFY_MODE MIN_COVER RUN_ALL REAL_INFRA ALLOW_OFFLINE_MOCK TEST_ONLY RUN_MUTATE STRICT_MODE DIFF_BASE
+  if [ -x "$REPO_ROOT/.agents/verify-project.sh" ]; then
+    "$REPO_ROOT/.agents/verify-project.sh" ${EXPLICIT_TARGETS[@]+"${EXPLICIT_TARGETS[@]}"}
+  else
+    bash "$REPO_ROOT/.agents/verify-project.sh" ${EXPLICIT_TARGETS[@]+"${EXPLICIT_TARGETS[@]}"}
+  fi
+else
+  echo "  [INFO] No .agents/verify-project.sh overlay found (optional)."
+fi
+
+echo ""
+echo "[3/4] Language Stack Fallback Gate ($STACK)"
 if [ "$HOOK_ONLY" -eq 1 ]; then
   echo "  [INFO] --hook-only set; skipping generic stack gate."
 else
@@ -581,19 +720,7 @@ else
 fi
 
 echo ""
-echo "[3/4] Project Overlay Gate (.agents/verify-project.sh)"
-if [ -x "$REPO_ROOT/.agents/verify-project.sh" ]; then
-  export REPO_ROOT VERIFY_MODE MIN_COVER RUN_ALL REAL_INFRA ALLOW_OFFLINE_MOCK TEST_ONLY RUN_MUTATE STRICT_MODE DIFF_BASE
-  "$REPO_ROOT/.agents/verify-project.sh" ${EXPLICIT_TARGETS[@]+"${EXPLICIT_TARGETS[@]}"}
-elif [ -f "$REPO_ROOT/.agents/verify-project.sh" ]; then
-  export REPO_ROOT VERIFY_MODE MIN_COVER RUN_ALL REAL_INFRA ALLOW_OFFLINE_MOCK TEST_ONLY RUN_MUTATE STRICT_MODE DIFF_BASE
-  bash "$REPO_ROOT/.agents/verify-project.sh" ${EXPLICIT_TARGETS[@]+"${EXPLICIT_TARGETS[@]}"}
-else
-  echo "  [INFO] No .agents/verify-project.sh overlay found (optional)."
-fi
-
-echo ""
-echo "[4/4] Diff-Level Mutation Gate"
+echo "[4/4] Diff-Scoped Mutation Gate"
 run_mutation_gate
 
 echo ""

@@ -57,10 +57,10 @@ def test_top_readme_row_must_name_the_skill_exactly(repo_copy: Path):
     assert any("skills/wishful-empirical: not listed in the top-level README.md" in e for e in found)
 
 
-def test_dev_plugin_v2_harness_hygiene():
+def test_dev_plugin_v3_harness_hygiene():
     dev = REPO / "plugins/dev"
     agents = sorted(p.stem for p in (dev / "agents").glob("*.md"))
-    assert agents == ["adversary", "architect", "builder"]
+    assert agents == ["builder", "critic", "verifier"]
 
     forbidden = (
         "Real Redis C Lua",
@@ -72,13 +72,16 @@ def test_dev_plugin_v2_harness_hygiene():
         "ablation-critic",
         "surgical-fixer",
         "empirical-qa",
+        "dev:architect",
+        "dev:adversary",
     )
     for md in list((dev / "agents").glob("*.md")) + list((dev / "skills").rglob("*.md")):
         lower = md.read_text(encoding="utf-8").lower()
         for phrase in forbidden:
             assert phrase.lower() not in lower, f"{md.relative_to(REPO)} contains zombie phrase {phrase!r}"
 
-    orch_lines = len((dev / "skills/dev-orchestrator/SKILL.md").read_text(encoding="utf-8").splitlines())
-    wish_lines = len((dev / "skills/wishful-empirical/SKILL.md").read_text(encoding="utf-8").splitlines())
-    assert orch_lines <= 80, f"dev-orchestrator/SKILL.md is {orch_lines} lines (> 80)"
-    assert wish_lines <= 75, f"wishful-empirical/SKILL.md is {wish_lines} lines (> 75)"
+    # Soft default-loaded context byte budget (well below Codex 8000-byte native cap)
+    orch_bytes = len((dev / "skills/dev-orchestrator/SKILL.md").read_bytes())
+    wish_bytes = len((dev / "skills/wishful-empirical/SKILL.md").read_bytes())
+    assert orch_bytes <= 6000, f"dev-orchestrator/SKILL.md is {orch_bytes} bytes (> 6000)"
+    assert wish_bytes <= 6000, f"wishful-empirical/SKILL.md is {wish_bytes} bytes (> 6000)"
