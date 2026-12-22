@@ -2,7 +2,7 @@
 
 统一维护的跨 Agent 插件与 Skills 仓库，全面适配 **Claude Code**、**Codex**、**Pi** 与 **Antigravity (AGY)**。
 
-[English README](./README.md) · [多 Harness 适配说明](./docs/harnesses.md) · [日常实操指南](./docs/practical-guide.md)
+[English README](./README.md) · [多 Harness 适配说明](./docs/harnesses.md) · [日常实操指南](./docs/practical-guide.md) · [自然语言分场景实战指南](./docs/scenario-guidelines.md)
 
 ## 架构设计
 
@@ -10,44 +10,49 @@
 
 ## 已收录插件
 
-### `plugins/dev` — V3 动态风险下限 + 3 权限正交角色研发工作流
+### `plugins/dev` — V4 全生命周期动态风险下限 + 3 权限正交角色研发工作流
 
-经分层基准与 7 步连续演进实证定型：让模型拥有充分的工程判断自由，同时对高风险决策施加最少且不可绕过的验证约束（风险触发盲审 + 三层权限完整性校验 + 减法优先 2 轮结构熔断 + 确定性机械门禁 Gate G）。
+融合 `pstack` 与 `mattpocock/skills` 的 14 个生命周期 Skill，保留 V3 风险触发盲审、快照隔离与确定性机械门禁（Gate G），形成「澄清 → 规格/工单 → 垂直切片接缝 TDD + 真机实证 → 交接/降噪 → 架构治理与复盘自进化」完整闭环（共 **16 个自包含 Skill + 3 个权限正交洁净上下文 Agent**）。
 
-- **Skills**：
-  - `dev-orchestrator`：V3 动态风险下限多 Agent 研发总控（按证据后置激活消融与对抗测试、设计实例与盲审实例严格隔离、2 轮结构性修复熔断），内置通用门禁脚本 `scripts/verify-slice.sh`（工作区快照完整性校验、反作弊扫描、项目优先校验与原生覆盖率遵循、Go 反向依赖 `-race`、诚实 `--real-infra`、diff 级 `--mutate`）。
-  - `wishful-empirical`：正交的可执行许愿引擎与实证兵器库（Fitness Harness + 隔离 worktree 竞争假设、虚拟时钟并发/Fuzz/diff 变异/统计基准、Ratchet-to-Harness 与分层+连续演进 Harness 剪枝）。
-- **3 个权限正交洁净上下文子 Agent**：
-  - `builder`（`workspace-write`，红绿 TDD + 减法优先修复）· `critic`（`read-only` + `--expect no-changes`，盲审正确性 / 聚焦奥卡姆消融 / 按需 `<= 45` 行边界设计）· `verifier`（`test-write` + `--expect test-only`，按需独立对抗/性质测试与 diff 级变异校验）
+#### 16 个 Skills 分阶段一览
 
-### `dev` Skills 用法示例
+- **核心总控与实证引擎**
+  - `dev-orchestrator`：V4 动态风险下限多 Agent 总控（三套实战路由、按证据后置激活、设计/盲审实例隔离、2 轮结构熔断），内置通用门禁 `scripts/verify-slice.sh`（Gate G）。
+  - `wishful-empirical`：正交的可执行许愿引擎与实证兵器库（Fitness Harness + 隔离 worktree 竞争假设、虚拟时钟并发/Fuzz/diff 变异/统计基准、Harness 剪枝）。
+- **01 · 需求澄清与提示词打磨**
+  - `in-your-own-words`：用大白话复述目标与假设，关键分歧配满意例与近失反例，先对齐再动手。
+  - `reframe`：基于源码提炼 8–12 个领域术语并借用邻近领域类比，重写模糊需求。
+  - `sharpen`：从原始材料、专业方法与独立可证伪校验出发，深化任务并重写提示词。
+  - `grilling`：构建设计树沿决策前沿分轮反问，代码库事实自行查证、只把决策留给人。
+- **02 · 规格沉淀与任务拆解**
+  - `to-spec`：综合已有共识生成正式规格书（默认 `.agents/specs/`，兼容 Issue Tracker），前置锁定测试接缝。
+  - `to-tickets`：按垂直切片（tracer bullet）拆分为独立可交付工单与阻塞依赖（宽重构自动改用 expand–contract）。
+- **03 · 编码实现与实证验收**
+  - `tdd`：垂直切片接缝 TDD（严格红→绿且与审后重构解耦、仅在系统边界 Mock、内联深模块接缝术语与反模式清单）。
+  - `create-verification-skill`：按项目现状生成并跑通本地 `verify-<app>` 真机端到端验证技能（`.agents/skills/` 或 `.claude/skills/`）及功能地图。
+- **04 · 协作交接与沟通降噪**
+  - `handoff`：生成脱敏、带时间戳与产物引用的交接文档至系统临时目录，并列出推荐 `/dev:<skill>`。
+  - `bro`：剥离黑话与废话，用大白话直击实质。
+- **05 · 架构治理与复盘自进化**
+  - `improve-codebase-architecture`：按 YAGNI 扫描近期热点模块并生成可视化 HTML 深模块报告，再联动 `/dev:grilling` 推进。
+  - `retro`：按 7 类摩擦做会话复盘，区分机械约束（交 `/dev:correct`）与判断类规范（交 `dev:critic`）。
+  - `correct`：将高频同类错误固化到最高生效层级（架构 → 类型/Lint/CI → 行为测试 → 文档兜底）。
+  - `no-prose`：盘点 Agent 文档，把可强制规则代码化并删除废话，对留存散文执行盲化消融评估。
 
-#### 1. 日常研发与高危交付（`dev-orchestrator`）
+#### 3 个权限正交洁净上下文子 Agent
 
-- **局部 Bug 修复 / 机械重构（默认快道）**：
-  > 「把全仓的 `fmt_money` 重命名为 `format_currency`，并修复负半美分舍入 bug。先补失败回归测试再最小改动实现，最后跑通 `verify-slice.sh`。」
-- **高危状态机 / 并发 / 契约变更（风险触发盲审 + 按需对抗验证）**：
-  > 「实现带时间戳的 v2 Webhook 签名并兼容 v1。`builder` 落地后保存快照，派干净上下文只读 `critic` 盲审 `git diff`；若并发或防重放不变量缺可执行覆盖，再派 `verifier` 补对抗测试并校验 `--expect test-only`。」
+- `builder`（`workspace-write`）：垂直切片接缝 TDD（`/dev:tdd`）实现与减法优先修复；缺干净接缝或陷入补丁惯性时上报 `ESCALATE`。
+- `critic`（`read-only` + `--expect no-changes`）：盲审正确性与测试质量（抓实现耦合/同义反复/Mock 漂移及判断类规范）、奥卡姆消融、`<= 45` 行边界设计（含锁定接缝）、或架构/事实只读探索。
+- `verifier`（`test-write` + `--expect test-only`）：与 `builder` 互补的对抗/虚拟时钟/Fuzz 测试、调用 `verify-<app>` 真机端到端验证及 diff 级 `--mutate`。
 
-#### 2. 激进许愿编程与实证收敛（`wishful-empirical`）
+#### 推荐实战组合
 
-核心理念：**把目标抬高到逼出更优解（而不是局部打补丁），并把验收写成独立观察者可证伪的可执行检查**；证明物理上限或交出第一个可复现反例，同样是一等交付物。
+- **快速小需求 / Bug 修补**：（`/dev:in-your-own-words`）→ `dev:builder`（`/dev:tdd`）→ `verify-slice.sh` →（复发则 `/dev:correct`）
+- **复杂新功能 / 高危变更**：（`/dev:reframe` → `/dev:sharpen` → `/dev:grilling`）→ `/dev:to-spec` → `/dev:to-tickets` → 逐单 `dev:builder`（`/dev:tdd`）→ 盲审 `dev:critic` → 按需 `dev:verifier`（`--mutate` / `verify-<app>`）→ `verify-slice.sh` →（跨窗口 `/dev:handoff`）
+- **团队日常治理与自进化**：`/dev:improve-codebase-architecture` → `/dev:retro` → `/dev:correct` / `/dev:no-prose`
+- **激进许愿与极限验证**：`/dev:wishful-empirical`（10x/100x 性能 Fitness Harness、`delete half`、隔离 worktree 对比）
 
-- **性能极限突破（`10x / 100x faster` + Fitness Harness + 隔离 worktree）**：
-  > 「争取把 `[热点模块/接口]` 的性能提升 10 倍甚至 100 倍，同时保持输出 100% 等价。先锁探索预算（最多几轮、最多改几个文件、样本数 `>= 6`）并建立单命令 Fitness Harness（等价校验 + `benchstat -count=6` / `hyperfine`），在独立 `git worktree` 中对比两个竞争假设，未达统计显著直接删掉实验 worktree；达不到目标就交付实测分布、复现命令与剩余物理下限。」
-- **激进瘦身（`delete half without breaking anything`）**：
-  > 「尝试把 `[目录/模块]` 的手写生产代码删掉一半，且不破坏任何可观察行为、历史兼容数据与错误语义。先盘点调用方、老数据格式与重复分支，给出可独立回退的减法补丁，用相同契约夹具跑新旧等价对比，并派独立 `critic` 做奥卡姆消融审查，最后汇报净删行数与未覆盖边界。」
-- **历史 Bug 升维为性质测试 / 虚拟时钟测试（`turn every bug into a property test`）**：
-  > 「排查 `[模块]` 的历史修复记录，把反复出现的并发、超时或边界 bug 升维成确定性虚拟时钟测试（如 Go 1.26 `testing/synctest`、Vitest fake timers、`freezegun`、`tokio::time::pause`）或 Fuzz/性质测试，再用 `verify-slice.sh --mutate` 击杀存活变异体。」
-- **需求模糊时先意图锐化（`i lack the vocabulary`）**：
-  > 「我对 `[某问题]` 说不清准确术语，只知道喜欢 `[例子 A]`、不喜欢 `[例子 B]`。先别写代码：帮我 `Reframe` 提炼 8–12 个有区分度的领域术语，`Sharpen` 成可证伪任务书，再按 `In-Your-Own-Words` 复述目标并给出 1 个满意例和 1 个表面像但实际错的近失反例。」
-- **五大高杠杆工程许愿与实证排障（`be empirical` / `prove empirically`）**：
-  - *非法状态不可表示*：「枚举状态机所有合法迁移，把非法组合拦在类型/构造期，并专门攻击老 JSON/DB 反序列化入口寻找反例。」
-  - *崩溃恢复可演示 / 历史迁移幂等*：「在每个持久化与副作用边界注入故障验证重启收敛；或对所有历史版本连续跑两遍迁移，证明幂等或交出第一个有损反例。」
-  - *未知根因排查*：「偶发 `[症状]`，先别改代码。列出至少 2 个竞争假设并运行最便宜且能 cleanly 区分它们的观测实验。」
-  - *工作流自我剪枝*：「按固定门禁分层任务 + 连续演进协议对规则/Skill 做实证消融，删除零收益指令。」
-
-更多话术与 30 秒验货清单见 [日常实操指南](./docs/practical-guide.md)。
+更多话术与 30 秒验货清单见 [日常实操指南](./docs/practical-guide.md)；以自然语言为主要触发方式的用户视角 8 大场景流程图与对话剧本见 [自然语言分场景实战指南](./docs/scenario-guidelines.md)。
 
 ## 快速安装
 

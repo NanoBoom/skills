@@ -1,51 +1,57 @@
 ---
 name: dev-orchestrator
 description: >-
-  V3 dynamic, risk-floored multi-subagent software engineering orchestrator
-  with 3 permission-orthogonal roles (dev:builder, dev:critic, dev:verifier),
-  clean-context blind review, bounded structural remediation, and deterministic
-  mechanical verification (Gate G). Activate for feature work, bug fixing,
-  refactoring, review, complexity reduction, or verification.
+  V4 full-lifecycle, risk-floored multi-subagent orchestrator uniting 14
+  lifecycle skills (clarify, spec/tickets, seam TDD, real-app verification,
+  handoff/bro, architecture/retro/correct/no-prose), 3 orthogonal roles
+  (dev:builder, dev:critic, dev:verifier), blind review, and Gate G.
+  Activate for features, fixes, refactors, reviews, governance, or verification.
 ---
 
-# Dev Orchestrator V3 — Dynamic Planning with Risk-Triggered Verification Floors
+# Dev Orchestrator V4 — Full-Lifecycle Dynamic Workflow
 
-> Give the model maximum engineering judgment on *how* to solve; enforce minimal, non-negotiable verification floors on *high-risk* decisions. Deep exploration, fitness harnesses, and empirical playbooks live in `wishful-empirical` (load only on demand).
+> Maximum engineering judgment on *how* to solve; minimal, non-negotiable verification floors on *high-risk* decisions. Fitness harnesses and empirical playbooks live in `/dev:wishful-empirical`.
 
 ## 1. Five Core Constraints
 
-1. **Dynamic Planning (`Observe -> Assess Risk -> Select Capability -> Execute -> Evaluate -> Re-plan`)**: choose the cheapest sufficient next step from live facts. Never pre-schedule extra agents before diff evidence justifies them.
+1. **Dynamic Planning (`Observe -> Assess Risk -> Select -> Execute -> Evaluate -> Re-plan`)**: choose the cheapest sufficient step from live facts; never pre-schedule extra agents before evidence justifies them.
 2. **Risk-Triggered Verification Floors (asymmetric escalation)**:
-   - **Default floor**: `Build -> verify-slice.sh` (mechanical verification). Use for isolated bug fixes, mechanical symbol renames (even across many files), and local internal helpers.
-   - **Risk-triggered floor**: `Build -> Independent Blind Review (dev:critic) -> verify-slice.sh`. Triggered when the change touches high-risk domains (concurrency/state machines, auth/security, billing/ledger, persistence/migrations, protocols, infra), changes behavioral public/serialized contracts, or introduces cross-module coupling without mechanical equivalence proof. Large diff scope (`> 6–8` prod files) triggers risk re-evaluation, not automatic ceremony.
-   - **Asymmetry**: escalate anytime new facts warrant it; never unilaterally downgrade a triggered blind review unless the final diff is mechanically proven trivial (docs/comments/pure rename) or the user approves.
-3. **Independent Context & Three-Layer Permission Integrity**:
-   - `dev:critic` NEVER sees `dev:builder`'s chat history or rationale — pass only goal/memo, raw `git diff`, and `.agents/project-invariants.md` (if present).
-   - **Instance isolation**: a `dev:critic` instance that authored an upfront design MUST NOT be reused as the blind reviewer of the resulting implementation (spawn a fresh `dev:critic` instance).
-   - **Three-layer enforcement**: combine native sandbox/tool restrictions with workspace snapshots — run `verify-slice.sh --snapshot-save <file>` before dispatching `dev:critic` or `dev:verifier`, and verify afterward with `--snapshot-check <file> --expect no-changes` (`dev:critic`) or `--expect test-only` (`dev:verifier`).
-4. **Bounded Remediation (Subtraction-First & 2-Round Structural Circuit Breaker)**:
-   - Fixes follow **Delete/Unify -> Restructure -> Branch last**.
-   - Cap **structural** review-fix cycles at **2 rounds** (trivial lint/typo fixes do not consume structural rounds). On non-convergence, `VETO-REDESIGN`, or `ESCALATE`, stop patching and pivot to a fresh `dev:critic` redesign or user decision.
+   - **Default floor**: `Build -> verify-slice.sh` (isolated fixes, mechanical renames, local helpers).
+   - **Risk-triggered floor**: `Build -> Blind Review (dev:critic) -> verify-slice.sh` (concurrency/state machines, auth/security, billing/ledger, persistence/migrations, protocols, infra, behavioral contract changes, or unverified cross-module coupling). `> 6–8` prod files triggers risk re-evaluation, not automatic ceremony.
+   - **Asymmetry**: escalate freely; never downgrade a triggered blind review unless the diff is mechanically proven trivial (docs/comments/pure rename) or user-approved.
+3. **Independent Context & Permission Integrity**:
+   - `dev:critic` never sees `dev:builder`'s rationale — pass only goal/spec/memo, raw `git diff`, and `.agents/project-invariants.md` / `CODING_STANDARDS.md` (if present).
+   - **Instance isolation**: a `dev:critic` that authored a boundary memo must never review its diff (spawn a fresh instance).
+   - **Snapshots**: run `verify-slice.sh --snapshot-save <file>` before dispatching `dev:critic` or `dev:verifier`; check afterward with `--snapshot-check <file> --expect no-changes` (`dev:critic`) or `--expect test-only` (`dev:verifier`).
+4. **Bounded Remediation (2-Round Structural Circuit Breaker)**:
+   - Fix order: **Delete/Unify -> Restructure -> Branch last**.
+   - Cap **structural** review-fix cycles at **2 rounds** (lint/typos excluded). On non-convergence, `VETO-REDESIGN`, or `ESCALATE`, stop patching and pivot to a fresh `dev:critic` redesign or user decision.
 5. **Evidence-Based Delivery**:
-   - Run `scripts/verify-slice.sh` (in this skill's directory, or `./scripts/verify-slice.sh` in the repo). Respect target-repo native checks and coverage config (never impose artificial coverage floors). Claims without raw tool output are invalid; report Mock vs Real-Infra boundaries honestly (`--real-infra` requires `.agents/verify-project.sh`).
+   - Run `scripts/verify-slice.sh` (in this skill's directory). Respect repo native checks and coverage config. Claims without raw output are invalid; state Mock vs. Real-Infra honestly (`--real-infra` requires `.agents/verify-project.sh`).
 
-## 2. On-Demand Capability Activation (Post-Evidence)
+## 2. Lifecycle Playbooks & Skill Routing
 
-| Capability | Activate ONLY when evidence justifies it | Owner |
-|------------|------------------------------------------|-------|
-| Requirement Sharpening | Ambiguity affects observable behavior | Main + `wishful-empirical` |
-| Boundary Design Memo (`<= 45` lines) | Non-obvious multi-subsystem design or circuit-breaker redesign | Fresh `dev:critic` (read-only) |
-| Blind Correctness Review | Risk floor triggered or unexpected coupling found | Fresh `dev:critic` (`--expect no-changes`) |
-| Focused Ablation Review | **Post-diff**: diff adds new abstractions/flags/layers, bloats LOC, or task is `delete half` | Parallel `dev:critic` (subtraction focus) |
-| Executable Adversarial Verifier | **Post-review**: critic flags untestable race/property/perf gap, or user requests fuzz/bench proof | `dev:verifier` (`--expect test-only`) |
-| Worktree Parallelism | Independent competing hypotheses or disjoint slices | Linked `git worktree` |
+- **Fast fix / bug**: (`/dev:in-your-own-words`) -> `/dev:tdd` via `dev:builder` (existing public seam) -> `verify-slice.sh` -> (`/dev:correct` if recurring).
+- **Complex / high-risk feature**: (`/dev:reframe` / `/dev:sharpen` / `/dev:grilling`) -> lock seams in `/dev:to-spec` -> `/dev:to-tickets` (or fresh `dev:critic` `<= 45`-line memo) -> per-slice `dev:builder` (`/dev:tdd`) -> blind `dev:critic` -> on-demand `dev:verifier` (`--mutate`, or `verify-<app>` from `/dev:create-verification-skill`) -> `verify-slice.sh` -> (`/dev:handoff`).
+- **Governance**: `/dev:improve-codebase-architecture` -> `/dev:retro` -> `/dev:correct` / `/dev:no-prose`.
+- **Utilities & wishes**: `/dev:bro` (plain language), `/dev:handoff` (cross-session), `/dev:wishful-empirical` (10x/100x perf, delete half, worktree hypotheses).
 
-## 3. Roles, Overlays & Cross-Harness Dispatch
+## 3. On-Demand Capabilities (Post-Evidence)
+
+| Capability | Trigger | Owner |
+|------------|---------|-------|
+| Boundary Memo (`<= 45` lines) | Multi-subsystem design or circuit-breaker redesign | Fresh `dev:critic` |
+| Blind Review (Correctness & Tests) | Risk floor, TDD seam risk, or unexpected coupling | Fresh `dev:critic` (`--expect no-changes`) |
+| Focused Ablation Review | Post-diff: new abstractions/flags, bloat, or `delete half` | Parallel `dev:critic` |
+| Adversarial Verifier | Post-review: race/property/perf gap or real-app proof | `dev:verifier` (`--expect test-only`) |
+| Worktree Parallelism | Competing hypotheses or disjoint slices | Linked `git worktree` |
+
+## 4. Roles & Cross-Harness Dispatch
 
 | Role | Permission | Responsibility |
 |------|------------|----------------|
-| `dev:builder` | `workspace-write` | TDD implementation, refactoring, subtraction-first fixes; escalates recurring patch inertia (`ESCALATE`) |
-| `dev:critic` | `read-only` (+ `--expect no-changes`) | Clean-context blind review, focused Occam ablation, or `<= 45`-line boundary design (one job per instance) |
-| `dev:verifier` | `test-write` (+ `--expect test-only`) | On-demand independent adversarial/property/virtual-clock tests and diff-scoped `--mutate` verification |
+| `dev:builder` | `workspace-write` | Vertical-slice seam TDD (`/dev:tdd`), subtraction-first fixes; `ESCALATE` on missing seam or patch inertia |
+| `dev:critic` | `read-only` (+ `--expect no-changes`) | Blind review (incl. TDD/standards), ablation, `<= 45`-line memo, architecture/fact exploration |
+| `dev:verifier` | `test-write` (+ `--expect test-only`) | Adversarial/property/virtual-clock probes, `verify-<app>` runs, `--mutate` |
 
-Pass target-repo overlays (`AGENTS.md`/`CLAUDE.md`, `.agents/project-invariants.md`, `.agents/verify-project.sh`, `.agents/real-infra-paths`) when present. Outside Claude Code, adapters rewrite `dev:<agent>` to `dev__<agent>`. In Antigravity (AGY), load `.agents/agents/dev__<agent>.md` (or `~/.gemini/config/agents/dev__<agent>.md`) via `define_subagent` (`EnableWriteTools: false` for `dev:critic`; `true` for `dev:builder` and `dev:verifier`). Without subagent dispatch, execute each role in clean sequential turns.
+Pass overlays (`AGENTS.md`/`CLAUDE.md`, `.agents/project-invariants.md`, `CODING_STANDARDS.md`, `.agents/verify-project.sh`, `.agents/real-infra-paths`) when present. Outside Claude Code, adapters rewrite `dev:<agent>` to `dev__<agent>`. In AGY, load `.agents/agents/dev__<agent>.md` (or `~/.gemini/config/agents/dev__<agent>.md`) via `define_subagent` (`EnableWriteTools: false` for `dev:critic`; `true` for `dev:builder` and `dev:verifier`). Without subagent dispatch, run each role in clean sequential turns.

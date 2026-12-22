@@ -10,6 +10,8 @@
 - **Examples**:
   - Satisfying: `...`
   - Near miss (plausible on surface, actually wrong): `...`
+- **Seams under test (locked for `/dev:tdd` & `dev:builder`)**:
+  - `<public seam>`: catches `...` / misses `...`
 
 | INV ID | Explicit invariant / state transition | Guard (type / constructor / atomic op) | Failure boundary (Fail-Open / Fail-Closed) | Verification (Unit / VirtualClock / Fuzz-PBT / Real-Infra) |
 |--------|---------------------------------------|----------------------------------------|--------------------------------------------|------------------------------------------------------------|

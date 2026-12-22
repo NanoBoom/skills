@@ -2,7 +2,7 @@
 
 Personal skills and multi-agent workflow plugins for **Claude Code**, **Codex**, **Pi**, and **Antigravity (AGY)**.
 
-[中文文档](./README.zh-CN.md) · [Harness Reference](./docs/harnesses.md) · [Practical Guide](./docs/practical-guide.md)
+[中文文档](./README.zh-CN.md) · [Harness Reference](./docs/harnesses.md) · [Practical Guide](./docs/practical-guide.md) · [Scenario Guidelines](./docs/scenario-guidelines.md)
 
 Every plugin lives under `plugins/<name>/` in the Claude Code plugin format as the single source of truth. Adapters in `tools/adapters/` generate native trees for Codex, Pi, and AGY, and `make install-<harness>` installs them for the user or into a specific project.
 
@@ -10,40 +10,37 @@ Every plugin lives under `plugins/<name>/` in the Claude Code plugin format as t
 
 ### `dev` ([plugins/dev/README.md](./plugins/dev/README.md))
 
-V3 dynamic, risk-floored multi-subagent software engineering workflow combining 3 permission-orthogonal roles (`builder`, `critic`, `verifier`), asymmetric risk-triggered blind review, three-layer workspace integrity (`--snapshot-save`/`--snapshot-check`), subtraction-first bounded remediation (2-round structural circuit breaker), deterministic Gate G verification, and an orthogonal Wishful-Empirical engine.
+V4 full-lifecycle, risk-floored multi-subagent software engineering workflow uniting **16 self-contained skills**, **3 permission-orthogonal roles** (`builder`, `critic`, `verifier`), three-layer workspace snapshot integrity (`--snapshot-save`/`--snapshot-check`), subtraction-first bounded remediation (2-round structural circuit breaker), and deterministic Gate G verification (`scripts/verify-slice.sh`).
 
-| Skill | Description |
-|-------|-------------|
-| `/dev:dev-orchestrator` | V3 dynamic risk-floored multi-subagent orchestrator (post-evidence capability activation, isolated blind review & ablation, 2-round structural circuit breaker) with bundled `scripts/verify-slice.sh` (Gate G: workspace snapshots, anti-cheat, project-first verification, Go reverse-dep `-race`, honest `--real-infra`, diff-scoped `--mutate`) |
-| `/dev:wishful-empirical` | Orthogonal Executable Wishful Programming & Empirical Verification engine (`Wish -> Fitness Harness -> isolated worktree hypotheses`, virtual-clock/fuzz/mutation/statistical arsenal, Ratchet-to-Harness, and stratified + continuous-evolution Harness Pruning) |
+| Skill | Stage | Description |
+|-------|-------|-------------|
+| `/dev:dev-orchestrator` | Core | V4 dynamic risk-floored multi-subagent orchestrator uniting lifecycle playbooks, blind review & ablation, 2-round structural circuit breaker, and bundled `scripts/verify-slice.sh` (Gate G) |
+| `/dev:wishful-empirical` | Core | Orthogonal Executable Wishful Programming & Empirical Verification engine (`Wish -> Fitness Harness -> isolated worktree hypotheses`, virtual-clock/fuzz/mutation/statistical arsenal, and Harness Pruning) |
+| `/dev:in-your-own-words` | 01 Clarify | Restate goals, assumptions, and satisfying/near-miss examples in plain language before acting |
+| `/dev:reframe` | 01 Clarify | Teach 8–12 ranked domain terms, neighboring-field analogies, and rewrite vague descriptions |
+| `/dev:sharpen` | 01 Clarify | Deepen a task (rawest material, specialist methods, independent check) and rewrite the prompt |
+| `/dev:grilling` | 01 Clarify | Round-based design-tree interview across the decision frontier while looking up repo facts directly |
+| `/dev:to-spec` | 02 Plan | Synthesize a formal spec with locked public test seams (local `.agents/specs/` or issue tracker) |
+| `/dev:to-tickets` | 02 Plan | Split work into tracer-bullet vertical-slice tickets with blocking edges (or expand–contract batches) |
+| `/dev:tdd` | 03 Build & Verify | Vertical-slice seam TDD (Red → Green separated from post-green refactor, boundary-only mocks, deep-seam vocabulary) |
+| `/dev:create-verification-skill` | 03 Build & Verify | Generate and prove a project-local `verify-<app>` real-app verification skill with feature map and surviving artifacts |
+| `/dev:handoff` | 04 Collaborate | Write a redacted, timestamped handoff note to OS temp dir with artifact links and suggested `/dev:<skill>` picks |
+| `/dev:bro` | 04 Collaborate | Restate the last message plainly with zero jargon or fluff |
+| `/dev:improve-codebase-architecture` | 05 Evolve | YAGNI-scoped module-deepening scan rendered as a visual HTML report, then `/dev:grilling` |
+| `/dev:retro` | 05 Evolve | Session retrospective across 7 friction categories, routing mechanical checks vs. `dev:critic` standards |
+| `/dev:correct` | 05 Evolve | Fix recurring error classes at the highest level (architecture → types/lint/CI → tests → docs last) |
+| `/dev:no-prose` | 05 Evolve | Replace enforceable agent-facing prose with checks and prune survivors via blinded ablation eval |
 
-**Agents (`plugins/dev/agents/`)**: `builder` (`workspace-write`), `critic` (`read-only`, `--expect no-changes`), `verifier` (`test-write`, `--expect test-only`).
+**Agents (`plugins/dev/agents/`)**: `builder` (`workspace-write`, vertical-slice seam TDD), `critic` (`read-only`, `--expect no-changes`, blind review + test quality + ablation + boundary design + exploration), `verifier` (`test-write`, `--expect test-only`, adversarial/virtual-clock/fuzz probes + `verify-<app>` + `--mutate`).
 
-### Usage Examples (`dev`)
+### Recommended Combos
 
-#### Everyday Delivery (dev-orchestrator)
+- **Fast local fix / bug**: (`/dev:in-your-own-words`) → `/dev:tdd` via `dev:builder` → `verify-slice.sh` → (`/dev:correct` if recurring).
+- **Complex feature / high-risk change**: (`/dev:reframe` → `/dev:sharpen` → `/dev:grilling`) → `/dev:to-spec` → `/dev:to-tickets` → per-slice `dev:builder` (`/dev:tdd`) → blind `dev:critic` → optional `dev:verifier` (`--mutate` or `verify-<app>`) → `verify-slice.sh` → (`/dev:handoff`).
+- **Governance & self-evolution**: `/dev:improve-codebase-architecture` → `/dev:retro` → `/dev:correct` / `/dev:no-prose`.
+- **Ambitious wishes** (wishful-empirical): 10x/100x perf Fitness Harness, `delete half`, isolated worktree hypotheses.
 
-- **Local fix or mechanical refactor (fast default floor)**:
-  > *"Rename `fmt_money` to `format_currency` across the repo and fix negative half-cent rounding. Write a failing test first, implement minimally, and pass `verify-slice.sh`."*
-- **High-risk feature or contract change (risk-triggered blind review)**:
-  > *"Implement timestamped v2 webhook signatures with v1 backward compatibility. Build with TDD, run a clean-context read-only `critic` blind review on the diff, and invoke `verifier` if any concurrency or anti-replay invariant needs executable probes."*
-
-#### Wishful Programming & Empirical Verification (wishful-empirical)
-
-Raise the goal high enough to force a fundamentally better approach, and encode acceptance as a falsifiable check (proving a physical bound or delivering the first counterexample is a first-class result):
-
-- **10x / 100x faster (Fitness Harness + competing worktrees)**:
-  > *"Try to make `process_events` 10x–100x faster while keeping outputs strictly identical. Build a single-command Fitness Harness (equivalence check + multi-run `benchstat`/`hyperfine`), test competing hypotheses in isolated `git worktree`s, discard non-significant worktrees, and deliver repeatable stats or the proven physical lower bound."*
-- **Delete half without breaking anything (`delete half`)**:
-  > *"Try to cut handwritten production code in `src/rules/` roughly in half without breaking any v1/v2 payload behavior or error semantics. Inventory callers and edge cases, unify duplicate paths, verify fixture equivalence, and run a parallel subtraction `critic` audit."*
-- **Turn recurring bugs into property / virtual-clock tests**:
-  > *"Mine recent fixes in `src/ledger/` and promote recurring concurrency and boundary bugs into deterministic virtual-clock tests (`testing/synctest` / fake timers / `freezegun`) or fuzz/property tests, then run `verify-slice.sh --mutate` to kill weak assertions."*
-- **Sharpen ambiguous intent (`i lack the vocabulary`)**:
-  > *"I lack the vocabulary for this problem: I like `[example A]` and dislike `[example B]`. Reframe it with 8–12 domain terms, sharpen it into a falsifiable brief, and restate it with 1 satisfying example and 1 near-miss counterexample before writing any code."*
-- **Empirical root-cause & high-leverage wishes (`be empirical` / `prove empirically`)**:
-  > *"We have an intermittent race/migration bug — don't patch yet. List competing hypotheses, run the cheapest distinguishing experiment, and deliver the first replayable counterexample (or prove crash-recovery / double-migration idempotency / illegal-state unrepresentability)."*
-
-See [docs/practical-guide.md](./docs/practical-guide.md) for the full operator checklist and project overlays (`.agents/project-invariants.md`, `.agents/verify-project.sh`, `.agents/real-infra-paths`).
+See [docs/practical-guide.md](./docs/practical-guide.md) for the full operator checklist and project overlays (`.agents/project-invariants.md`, `.agents/verify-project.sh`, `.agents/real-infra-paths`), and [docs/scenario-guidelines.md](./docs/scenario-guidelines.md) for natural-language-first Chinese user playbooks with Mermaid flowcharts (greenfield, bug fixes, refactoring, onboarding/handoff, perf/concurrency proof, E2E verification, and retros).
 
 ## Installation
 

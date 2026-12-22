@@ -1,8 +1,8 @@
 {
   "name": "dev",
   "displayName": "Dev Workflow",
-  "version": "0.3.0",
-  "description": "V3 dynamic, risk-floored multi-subagent engineering workflow with 3 permission-orthogonal roles (builder, critic, verifier), clean-context blind review with workspace snapshot integrity, bounded structural remediation, deterministic Gate G verification, and an orthogonal Wishful-Empirical engine",
+  "version": "0.4.0",
+  "description": "V4 full-lifecycle, risk-floored multi-subagent engineering workflow uniting 16 skills (clarification, spec/tickets, vertical-slice seam TDD, real-app verification, handoff/bro, architecture/retro/correct/no-prose, and Wishful-Empirical), 3 permission-orthogonal roles (builder, critic, verifier), and deterministic Gate G verification",
   "author": {
     "name": "NanoBoom",
     "email": "cinuor@gmail.com",
@@ -14,11 +14,15 @@
   "keywords": [
     "workflow",
     "subagents",
-    "first-principles",
+    "tdd",
+    "grilling",
+    "spec",
+    "tickets",
+    "verification",
+    "architecture",
+    "retro",
     "ablation",
     "occam-razor",
-    "tdd",
-    "property-testing",
     "wishful-programming",
     "empirical"
   ]

@@ -3,9 +3,29 @@
   "notGrouped": "bottom",
   "groupings": [
     {
-      "title": "Dev workflow and empirical engineering",
-      "description": "Self-routing, clean-context multi-subagent software engineering workflow with first-principles planning, blind invariant and Occam ablation review, subtraction-first fixing, >=90% empirical QA, and Wishful Programming (@poteto) playbooks.",
+      "title": "Core orchestration & empirical engine",
+      "description": "Dynamic risk-floored multi-subagent orchestrator with Gate G verification plus the orthogonal Executable Wishful Programming & Empirical Verification engine.",
       "skills": ["dev-orchestrator", "wishful-empirical"]
+    },
+    {
+      "title": "Clarification & prompt craft",
+      "description": "Align intent, sharpen prompts, learn domain vocabulary, and stress-test plans through structured design-tree interviews before coding.",
+      "skills": ["in-your-own-words", "reframe", "sharpen", "grilling"]
+    },
+    {
+      "title": "Specification & task breakdown",
+      "description": "Synthesize specs with locked test seams and split large work into tracer-bullet vertical-slice tickets (or expand-contract batches).",
+      "skills": ["to-spec", "to-tickets"]
+    },
+    {
+      "title": "Implementation & empirical verification",
+      "description": "Strict vertical-slice seam TDD and project-local real-app verification skill generation with surviving proof artifacts.",
+      "skills": ["tdd", "create-verification-skill"]
+    },
+    {
+      "title": "Collaboration, architecture & self-evolution",
+      "description": "Cross-session handoffs, plain-language de-jargoning, deep-module architecture reviews, session retrospectives, structural error-class fixes, and prose pruning.",
+      "skills": ["handoff", "bro", "improve-codebase-architecture", "retro", "correct", "no-prose"]
     }
   ]
 }

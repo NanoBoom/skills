@@ -1,6 +1,6 @@
-# Wishful-Empirical V3 Executable Playbook
+# Wishful-Empirical V4 Executable Playbook
 
-> Companion to `wishful-empirical/SKILL.md` (in this skill's directory). Orthogonal to `dev-orchestrator`: focuses strictly on executable exploration, fitness harnesses, modern empirical tools, and harness pruning across any language stack.
+> Companion to `wishful-empirical/SKILL.md` (in this skill's directory). Orthogonal to `/dev:dev-orchestrator`: focuses strictly on executable exploration, fitness harnesses, modern empirical tools, and harness pruning across any language stack.
 
 ---
 
@@ -63,10 +63,11 @@ git worktree remove --force ../wt-hyp-a && git branch -D exp/hyp-a
 
 ## 3. Requirement Sharpening When Intent Is Ambiguous
 
+Delegate each stage to its standalone skill:
 1. **`i lack the vocabulary`**: anchor three things first — one liked example, one disliked example, and their observable difference.
-2. **`Reframe`**: inspect raw traces/logs/code, teach 8-12 precise domain terms ranked by impact, explain what each distinguishes, and rewrite the request accurately.
-3. **`Sharpen`**: specify (a) raw evidence, (b) specialist measurement/modeling method, and (c) an independent falsifiable check. Route decidable technical choices to experiments; return product trade-offs to the requester.
-4. **`In-Your-Own-Words`**: restate goal and outcome with **1 satisfying example + 1 near-miss counterexample** (plausible on the surface, wrong in intent).
+2. **`/dev:reframe`**: inspect raw traces/logs/code, teach 8-12 ranked domain terms and neighboring fields, and rewrite the request accurately.
+3. **`/dev:sharpen`**: specify raw evidence, specialist methods/tools, and an independent falsifiable check; route decidable choices to experiments and product trade-offs to the user.
+4. **`/dev:in-your-own-words`**: restate goal and outcome with **1 satisfying example + 1 near-miss counterexample**; use **`/dev:grilling`** to resolve remaining design-tree branches before writing specs or code.
 
 ---
 
@@ -85,13 +86,13 @@ git worktree remove --force ../wt-hyp-a && git branch -D exp/hyp-a
 ## 5. Ratchet-to-Harness & Evidence-Driven Harness Pruning Protocol
 
 ### 5.1 Ratchet-to-Harness (mechanize every P0/P1 escape)
-When a defect escapes review or causes a cross-module regression, escalate it into code in priority order — never merely add prose to `AGENTS.md`:
-1. Compile-time types / constructor invariants;
-2. Architecture / harness consistency tests (dependency DAG, forbidden symbols, agent/skill parity);
+Use **`/dev:correct`** and **`/dev:retro`** to escalate recurring escapes into code in priority order — never merely add prose to `AGENTS.md`:
+1. Architecture / single source of truth / compile-time types & constructor invariants;
+2. Lint, CI, or architecture consistency tests (dependency DAG, forbidden symbols, agent/skill parity);
 3. Mechanical slice gate checks (`verify-slice.sh` / `.agents/verify-project.sh`);
-4. Virtual-clock (`synctest`) or fuzz/property regression tests.
+4. Virtual-clock (`synctest`) or fuzz/property regression tests (via `dev:verifier`).
 
-Any remaining prompt rule must link to a real failing reproduction case; when the underlying model upgrades and passes that case natively, delete the rule.
+Pair with **`/dev:no-prose`** to delete superseded prose once enforcing checks exist and pass against a real violation.
 
 ### 5.2 Stratified + Continuous-Evolution Harness Benchmark (Fixed Mechanical Gate)
 To prevent harness bloat and measure true orchestration lift:
