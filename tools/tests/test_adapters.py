@@ -105,11 +105,11 @@ def test_generated_copies_keep_scripts_executable(tmp_path: Path):
         assert out.stat().st_mode == src.stat().st_mode
 
 
-def test_codex_marketplace_lists_dev_plugin(tmp_path: Path):
+def test_codex_marketplace_lists_all_plugins(tmp_path: Path):
     generate("codex", output_root=tmp_path)
     marketplace = json.loads((tmp_path / "build/codex/.agents/plugins/marketplace.json").read_text())
     assert marketplace["name"] == "nanoboom"
-    assert [p["name"] for p in marketplace["plugins"]] == ["dev"]
+    assert [p["name"] for p in marketplace["plugins"]] == ["dev", "rodeo-mesh"]
 
 
 def test_pi_and_agy_agents_preserve_read_only_and_writable_modes(tmp_path: Path):

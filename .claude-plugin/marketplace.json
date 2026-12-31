@@ -11,9 +11,9 @@
   "plugins": [
     {
       "name": "dev",
-      "description": "V4 full-lifecycle, risk-floored multi-subagent engineering workflow uniting 16 skills (clarification, spec/tickets, vertical-slice seam TDD, real-app verification, handoff/bro, architecture/retro/correct/no-prose, and Wishful-Empirical), 3 permission-orthogonal roles (builder, critic, verifier), and deterministic Gate G verification",
+      "description": "V4 full-lifecycle, risk-floored multi-agent engineering workflow uniting 16 skills (clarification, spec/tickets, vertical-slice seam TDD, real-app verification, handoff/bro, architecture/retro/correct/no-prose, and Wishful-Empirical), 3 permission-orthogonal roles (builder, critic, verifier), dynamic L1/L2/L3 routing via rodeo-mesh, and deterministic Gate G verification",
       "source": "./plugins/dev",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "category": "development",
       "license": "MIT",
       "strict": true,
@@ -47,6 +47,37 @@
         "tdd",
         "architecture",
         "wishful-programming"
+      ]
+    },
+    {
+      "name": "rodeo-mesh",
+      "description": "Supervised multi-agent collaboration runtime over rodeo and herdr-core (hc) with L1/L2(tab)/L3(worktree) dynamic routing, zero-blackboard hc-label roster, pure Mailbox peer messaging, ACL/blind-barrier/hop guards, and autonomous bypass launch for agy, codex, claude, and pi",
+      "source": "./plugins/rodeo-mesh",
+      "version": "0.1.0",
+      "category": "development",
+      "license": "MIT",
+      "strict": true,
+      "homepage": "https://github.com/NanoBoom/skills/tree/main/plugins/rodeo-mesh",
+      "author": {
+        "name": "NanoBoom",
+        "email": "cinuor@gmail.com"
+      },
+      "keywords": [
+        "rodeo",
+        "herdr-core",
+        "multi-agent",
+        "mailbox",
+        "worktree",
+        "tab",
+        "supervision",
+        "orchestration"
+      ],
+      "tags": [
+        "multi-agent",
+        "rodeo",
+        "worktree",
+        "mailbox",
+        "orchestration"
       ]
     }
   ]

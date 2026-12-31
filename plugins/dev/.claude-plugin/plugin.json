@@ -1,8 +1,8 @@
 {
   "name": "dev",
   "displayName": "Dev Workflow",
-  "version": "0.4.0",
-  "description": "V4 full-lifecycle, risk-floored multi-subagent engineering workflow uniting 16 skills (clarification, spec/tickets, vertical-slice seam TDD, real-app verification, handoff/bro, architecture/retro/correct/no-prose, and Wishful-Empirical), 3 permission-orthogonal roles (builder, critic, verifier), and deterministic Gate G verification",
+  "version": "0.5.0",
+  "description": "V4 full-lifecycle, risk-floored multi-agent engineering workflow uniting 16 skills (clarification, spec/tickets, vertical-slice seam TDD, real-app verification, handoff/bro, architecture/retro/correct/no-prose, and Wishful-Empirical), 3 permission-orthogonal roles (builder, critic, verifier), dynamic L1/L2/L3 routing via rodeo-mesh, and deterministic Gate G verification",
   "author": {
     "name": "NanoBoom",
     "email": "cinuor@gmail.com",

@@ -122,3 +122,16 @@ def test_dev_plugin_v4_harness_hygiene():
         )
         size = len(text.encode("utf-8"))
         assert size <= 7600, f"{skill_name}/SKILL.md is {size} bytes (> 7600)"
+
+
+def test_rodeo_mesh_plugin_hygiene():
+    mesh = REPO / "plugins/rodeo-mesh"
+    skill_md = mesh / "skills/rodeo-mesh/SKILL.md"
+    cli = mesh / "skills/rodeo-mesh/scripts/rodeo-mesh.py"
+    assert skill_md.is_file()
+    assert cli.is_file() and (cli.stat().st_mode & 0o111), "rodeo-mesh.py must be executable"
+    text = skill_md.read_text(encoding="utf-8")
+    fm, _ = parse_frontmatter(text)
+    assert fm.get("disable-model-invocation") is not True
+    size = len(text.encode("utf-8"))
+    assert size <= 6000, f"rodeo-mesh/SKILL.md is {size} bytes (> 6000)"

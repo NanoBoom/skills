@@ -12,12 +12,12 @@
 
 ### `plugins/dev` — V4 全生命周期动态风险下限 + 3 权限正交角色研发工作流
 
-融合 `pstack` 与 `mattpocock/skills` 的 14 个生命周期 Skill，保留 V3 风险触发盲审、快照隔离与确定性机械门禁（Gate G），形成「澄清 → 规格/工单 → 垂直切片接缝 TDD + 真机实证 → 交接/降噪 → 架构治理与复盘自进化」完整闭环（共 **16 个自包含 Skill + 3 个权限正交洁净上下文 Agent**）。
+融合 `pstack` 与 `mattpocock/skills` 的 14 个生命周期 Skill，保留 V3 风险触发盲审、快照隔离与确定性机械门禁（Gate G），形成「澄清 → 规格/工单 → 垂直切片接缝 TDD + 真机实证 → 交接/降噪 → 架构治理与复盘自进化」完整闭环（共 **16 个自包含 Skill + 3 个权限正交洁净上下文 Agent**）。多智能体 L2（Tab）/ L3（Worktree）运行态与互通能力已解耦为独立伴生插件 `plugins/rodeo-mesh`（无 `rodeo` 时自动回退原生 subagent / `git worktree`）。
 
 #### 16 个 Skills 分阶段一览
 
 - **核心总控与实证引擎**
-  - `dev-orchestrator`：V4 动态风险下限多 Agent 总控（三套实战路由、按证据后置激活、设计/盲审实例隔离、2 轮结构熔断），内置通用门禁 `scripts/verify-slice.sh`（Gate G）。
+  - `dev-orchestrator`：V4 动态风险下限多 Agent 总控（三套实战路由、载体无关 L1/L2/L3 递进派发、按证据后置激活、设计/盲审实例隔离、2 轮结构熔断），内置通用门禁 `scripts/verify-slice.sh`（Gate G）。
   - `wishful-empirical`：正交的可执行许愿引擎与实证兵器库（Fitness Harness + 隔离 worktree 竞争假设、虚拟时钟并发/Fuzz/diff 变异/统计基准、Harness 剪枝）。
 - **01 · 需求澄清与提示词打磨**
   - `in-your-own-words`：用大白话复述目标与假设，关键分歧配满意例与近失反例，先对齐再动手。
@@ -45,10 +45,15 @@
 - `critic`（`read-only` + `--expect no-changes`）：盲审正确性与测试质量（抓实现耦合/同义反复/Mock 漂移及判断类规范）、奥卡姆消融、`<= 45` 行边界设计（含锁定接缝）、或架构/事实只读探索。
 - `verifier`（`test-write` + `--expect test-only`）：与 `builder` 互补的对抗/虚拟时钟/Fuzz 测试、调用 `verify-<app>` 真机端到端验证及 diff 级 `--mutate`。
 
+### `plugins/rodeo-mesh` — 基于 `rodeo` + `herdr-core` 的受监督多智能体协作运行时
+
+独立于具体研发流程的通用多智能体执行与通信运行时插件，内置纯 Python 标准库薄封装 CLI `scripts/rodeo-mesh.py`：
+- `rodeo-mesh`：按 L1（宿主原生 subagent）→ L2（`rodeo` 新建 Tab，不分屏）→ L3（`rodeo` 独立 linked worktree）自动递进路由；活体花名册零黑板文件直存 `hc label`（抗 `/compact` 恢复）；全部 L2/L3 成员通过统一纯 Mailbox（`hc send` + `hc put`）互通，由 CLI 机械强制 Scope Hygiene、ACL 白名单、盲审清洁室屏障（`--barrier blind`）、防死循环跳数上限与单调防竞态序号，并一律以 bypass 模式启动 `agy`/`codex`/`claude`/`pi`。
+
 #### 推荐实战组合
 
 - **快速小需求 / Bug 修补**：（`/dev:in-your-own-words`）→ `dev:builder`（`/dev:tdd`）→ `verify-slice.sh` →（复发则 `/dev:correct`）
-- **复杂新功能 / 高危变更**：（`/dev:reframe` → `/dev:sharpen` → `/dev:grilling`）→ `/dev:to-spec` → `/dev:to-tickets` → 逐单 `dev:builder`（`/dev:tdd`）→ 盲审 `dev:critic` → 按需 `dev:verifier`（`--mutate` / `verify-<app>`）→ `verify-slice.sh` →（跨窗口 `/dev:handoff`）
+- **复杂新功能 / 高危变更**：（`/dev:reframe` → `/dev:sharpen` → `/dev:grilling`）→ `/dev:to-spec` → `/dev:to-tickets` →（按需经 `/rodeo-mesh:rodeo-mesh` 升格 L2 Tab / L3 并行 Worktree）→ 逐单 `dev:builder`（`/dev:tdd`）→ 盲审 `dev:critic` → 按需 `dev:verifier`（`--mutate` / `verify-<app>`）→ `verify-slice.sh` →（跨窗口 `/dev:handoff`）
 - **团队日常治理与自进化**：`/dev:improve-codebase-architecture` → `/dev:retro` → `/dev:correct` / `/dev:no-prose`
 - **激进许愿与极限验证**：`/dev:wishful-empirical`（10x/100x 性能 Fitness Harness、`delete half`、隔离 worktree 对比）
 

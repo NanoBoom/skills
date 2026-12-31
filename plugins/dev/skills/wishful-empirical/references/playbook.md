@@ -17,6 +17,7 @@ go test -bench=BenchmarkTarget -benchmem -run='^$' -count=6 ./pkg/target/... > /
 # hyperfine --warmup 3 --runs 10 --export-json /tmp/bench_old.json '<baseline-cmd>'
 
 # 2) Test competing hypotheses in isolated linked git worktrees (Hypothesis A vs Hypothesis B)
+#    Prefer `/rodeo-mesh:rodeo-mesh` (`--tier L3` when `rodeo` + `hc` are active; falls back to native commands below).
 #    e.g., A = eliminate redundant parse/copy; B = precompiled read-only lookup table
 git worktree add ../wt-hyp-a -b exp/hyp-a
 # Run inside ../wt-hyp-a:

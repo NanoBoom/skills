@@ -45,7 +45,7 @@ Iterate until approved.
 - **Local files (default)**: write **one file per ticket** under `.agents/tickets/<feature-slug>/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first; never one combined file).
 - **Issue tracker (when requested)**: publish one issue per ticket in dependency order (blockers first) on GitHub, GitLab, or Linear using native blocking links (or explicit `Blocked by` references). If derived from a parent issue, link as sub-issues without closing or modifying the parent. Apply `ready-for-agent` if configured.
 
-Work the **frontier** (any ticket whose blockers are all done). Avoid fragile file paths or large code snippets except concise decision-rich prototype shapes (state machine, schema, type).
+Work the **frontier** (any ticket whose blockers are all done). When multiple unblocked frontier tickets have disjoint file ownership, dispatch them in parallel L3 worktrees via `/rodeo-mesh:rodeo-mesh` (`--tier L3 --base <ref>`, or native `git worktree` fallback). Avoid fragile file paths or large code snippets except concise decision-rich prototype shapes (state machine, schema, type).
 
 ```markdown
 # <NN>: <Ticket title>

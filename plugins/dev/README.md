@@ -2,12 +2,12 @@
 
 V4 full-lifecycle, risk-floored multi-subagent software engineering workflow packaged as a portable, project-agnostic plugin for **Claude Code**, **Codex**, **Pi**, and **Antigravity (AGY)**.
 
-Unites **16 self-contained skills** (integrating the 14 lifecycle skills distilled from `pstack` and `mattpocock/skills` alongside `dev-orchestrator` and `wishful-empirical`), **3 permission-orthogonal roles** (`dev:builder`, `dev:critic`, `dev:verifier`), **three-layer workspace snapshot integrity**, and **deterministic Gate G verification** (`scripts/verify-slice.sh`).
+Unites **16 self-contained skills** (integrating the 14 lifecycle skills distilled from `pstack` and `mattpocock/skills` alongside `dev-orchestrator` and `wishful-empirical`), **3 permission-orthogonal roles** (`dev:builder`, `dev:critic`, `dev:verifier`), **three-layer workspace snapshot integrity**, and **deterministic Gate G verification** (`scripts/verify-slice.sh`). Multi-agent L2 (tab) / L3 (worktree) runtime routing and peer messaging are decoupled into the companion **[rodeo-mesh](../rodeo-mesh/README.md)** plugin (with native `git worktree` fallback when `rodeo` is unavailable).
 
 ## Skills (16)
 
 ### Core Orchestration & Empirical Engine
-- **[dev-orchestrator](./skills/dev-orchestrator/SKILL.md)**: V4 dynamic risk-floored orchestrator uniting lifecycle playbooks, post-evidence activation, isolated blind review & ablation, 2-round structural circuit breaker, and bundled `scripts/verify-slice.sh` (Gate G).
+- **[dev-orchestrator](./skills/dev-orchestrator/SKILL.md)**: V4 dynamic risk-floored orchestrator uniting lifecycle playbooks, post-evidence activation, backend-agnostic L1/L2/L3 execution routing, isolated blind review & ablation, 2-round structural circuit breaker, and bundled `scripts/verify-slice.sh` (Gate G).
 - **[wishful-empirical](./skills/wishful-empirical/SKILL.md)**: orthogonal Executable Wishful Programming & Empirical Verification engine (Fitness Harnesses, isolated worktree hypotheses, virtual-clock/fuzz/mutation/statistical arsenal, and Harness Pruning).
 
 ### 01 · Clarification & Prompt Craft
@@ -47,7 +47,7 @@ Outside Claude Code, adapters rewrite `dev:<agent>` to `dev__<agent>`.
 ## Recommended Lifecycle Combos
 
 - **Fast local fix / bug**: (`/dev:in-your-own-words`) → `/dev:tdd` via `dev:builder` → `verify-slice.sh` → (`/dev:correct` if recurring).
-- **Complex feature / high-risk change**: (`/dev:reframe` → `/dev:sharpen` → `/dev:grilling`) → `/dev:to-spec` → `/dev:to-tickets` → per-slice `dev:builder` (`/dev:tdd`) → blind `dev:critic` → optional `dev:verifier` (`--mutate` or `verify-<app>` from `/dev:create-verification-skill`) → `verify-slice.sh` → (`/dev:handoff`).
+- **Complex feature / high-risk change**: (`/dev:reframe` → `/dev:sharpen` → `/dev:grilling`) → `/dev:to-spec` → `/dev:to-tickets` → (L1 subagent, L2 tab, or L3 parallel worktrees via `/rodeo-mesh:rodeo-mesh`) → per-slice `dev:builder` (`/dev:tdd`) → blind `dev:critic` → optional `dev:verifier` (`--mutate` or `verify-<app>` from `/dev:create-verification-skill`) → `verify-slice.sh` → (`/dev:handoff`).
 - **Governance & self-evolution**: `/dev:improve-codebase-architecture` → `/dev:retro` → `/dev:correct` / `/dev:no-prose`.
 - **Ambitious wishes**: `/dev:wishful-empirical` (10x/100x perf Fitness Harness, `delete half`, virtual-clock/fuzz promotion, worktree hypotheses).
 

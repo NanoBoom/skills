@@ -32,7 +32,7 @@ description: >-
 ## 2. Lifecycle Playbooks & Skill Routing
 
 - **Fast fix / bug**: (`/dev:in-your-own-words`) -> `/dev:tdd` via `dev:builder` (existing public seam) -> `verify-slice.sh` -> (`/dev:correct` if recurring).
-- **Complex / high-risk feature**: (`/dev:reframe` / `/dev:sharpen` / `/dev:grilling`) -> lock seams in `/dev:to-spec` -> `/dev:to-tickets` (or fresh `dev:critic` `<= 45`-line memo) -> per-slice `dev:builder` (`/dev:tdd`) -> blind `dev:critic` -> on-demand `dev:verifier` (`--mutate`, or `verify-<app>` from `/dev:create-verification-skill`) -> `verify-slice.sh` -> (`/dev:handoff`).
+- **Complex / high-risk feature**: (`/dev:reframe` / `/dev:sharpen` / `/dev:grilling`) -> lock seams in `/dev:to-spec` -> `/dev:to-tickets` (or fresh `dev:critic` `<= 45`-line memo) -> (L1/L2/L3 dispatch via `/rodeo-mesh:rodeo-mesh` when needed) -> per-slice `dev:builder` (`/dev:tdd`) -> blind `dev:critic` -> on-demand `dev:verifier` (`--mutate`, or `verify-<app>` from `/dev:create-verification-skill`) -> `verify-slice.sh` -> (`/dev:handoff`).
 - **Governance**: `/dev:improve-codebase-architecture` -> `/dev:retro` -> `/dev:correct` / `/dev:no-prose`.
 - **Utilities & wishes**: `/dev:bro` (plain language), `/dev:handoff` (cross-session), `/dev:wishful-empirical` (10x/100x perf, delete half, worktree hypotheses).
 
@@ -44,14 +44,19 @@ description: >-
 | Blind Review (Correctness & Tests) | Risk floor, TDD seam risk, or unexpected coupling | Fresh `dev:critic` (`--expect no-changes`) |
 | Focused Ablation Review | Post-diff: new abstractions/flags, bloat, or `delete half` | Parallel `dev:critic` |
 | Adversarial Verifier | Post-review: race/property/perf gap or real-app proof | `dev:verifier` (`--expect test-only`) |
-| Worktree Parallelism | Competing hypotheses or disjoint slices | Linked `git worktree` |
+| Multi-Agent Runtime (L2/L3) | Heterogeneous CLI, persistent peer collab, parallel writers, or competing hypotheses | `/rodeo-mesh:rodeo-mesh` (fallback: `git worktree`) |
 
-## 4. Roles & Cross-Harness Dispatch
+## 4. Roles & Dynamic Execution Routing (L1 -> L2 -> L3)
 
 | Role | Permission | Responsibility |
 |------|------------|----------------|
-| `dev:builder` | `workspace-write` | Vertical-slice seam TDD (`/dev:tdd`), subtraction-first fixes; `ESCALATE` on missing seam or patch inertia |
-| `dev:critic` | `read-only` (+ `--expect no-changes`) | Blind review (incl. TDD/standards), ablation, `<= 45`-line memo, architecture/fact exploration |
-| `dev:verifier` | `test-write` (+ `--expect test-only`) | Adversarial/property/virtual-clock probes, `verify-<app>` runs, `--mutate` |
+| `dev:builder` | `workspace-write` | Seam TDD (`/dev:tdd`), subtraction-first fixes; `ESCALATE` on missing seam/patch inertia |
+| `dev:critic` | `read-only` (`--expect no-changes`) | Blind review (TDD/standards), ablation, `<= 45`-line memo, read-only exploration |
+| `dev:verifier` | `test-write` (`--expect test-only`) | Adversarial/virtual-clock/fuzz probes, `verify-<app>`, `--mutate` |
 
-Pass overlays (`AGENTS.md`/`CLAUDE.md`, `.agents/project-invariants.md`, `CODING_STANDARDS.md`, `.agents/verify-project.sh`, `.agents/real-infra-paths`) when present. Outside Claude Code, adapters rewrite `dev:<agent>` to `dev__<agent>`. In AGY, load `.agents/agents/dev__<agent>.md` (or `~/.gemini/config/agents/dev__<agent>.md`) via `define_subagent` (`EnableWriteTools: false` for `dev:critic`; `true` for `dev:builder` and `dev:verifier`). Without subagent dispatch, run each role in clean sequential turns.
+Decouple **role** from **execution tier** (pick cheapest sufficient):
+- **L1 (Subagent, default)**: single-writer slice or same-harness blind review (`dev:<agent>` -> `dev__<agent>` outside Claude Code; AGY: `define_subagent` on `dev__<agent>.md`, `EnableWriteTools: false` for `dev:critic`; else sequential turns).
+- **L2 (`rodeo` Tab via `/rodeo-mesh:rodeo-mesh --tier L2`)**: heterogeneous CLI (`agy`/`codex`/`claude`/`pi`), steerable specialist, or long verify without concurrent writers (new Tab, never split; `--barrier blind --write read-only` for `dev:critic`).
+- **L3 (`rodeo` Worktree via `/rodeo-mesh:rodeo-mesh --tier L3`)**: parallel disjoint writers, competing hypotheses, or isolated branches with bounded peer Mailbox (`--acl`). Merge at one point + Gate G + blind `dev:critic` (fallback: `git worktree`).
+
+Pass overlays (`AGENTS.md`/`CLAUDE.md`, `.agents/project-invariants.md`, `CODING_STANDARDS.md`, `.agents/verify-project.sh`, `.agents/real-infra-paths`) when present.

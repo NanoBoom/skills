@@ -1,0 +1,24 @@
+{
+  "name": "rodeo-mesh",
+  "displayName": "Rodeo Multi-Agent Mesh",
+  "version": "0.1.0",
+  "description": "Supervised multi-agent collaboration runtime over rodeo and herdr-core (hc) with L1/L2(tab)/L3(worktree) dynamic routing, zero-blackboard hc-label roster, pure Mailbox peer messaging, ACL/blind-barrier/hop guards, and autonomous bypass launch for agy, codex, claude, and pi",
+  "author": {
+    "name": "NanoBoom",
+    "email": "cinuor@gmail.com",
+    "url": "https://github.com/NanoBoom"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/NanoBoom/skills",
+  "homepage": "https://github.com/NanoBoom/skills/tree/main/plugins/rodeo-mesh",
+  "keywords": [
+    "rodeo",
+    "herdr-core",
+    "multi-agent",
+    "mailbox",
+    "worktree",
+    "tab",
+    "supervision",
+    "orchestration"
+  ]
+}

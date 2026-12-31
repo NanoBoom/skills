@@ -10,11 +10,11 @@ Every plugin lives under `plugins/<name>/` in the Claude Code plugin format as t
 
 ### `dev` ([plugins/dev/README.md](./plugins/dev/README.md))
 
-V4 full-lifecycle, risk-floored multi-subagent software engineering workflow uniting **16 self-contained skills**, **3 permission-orthogonal roles** (`builder`, `critic`, `verifier`), three-layer workspace snapshot integrity (`--snapshot-save`/`--snapshot-check`), subtraction-first bounded remediation (2-round structural circuit breaker), and deterministic Gate G verification (`scripts/verify-slice.sh`).
+V4 full-lifecycle, risk-floored multi-agent software engineering workflow uniting **16 self-contained skills**, **3 permission-orthogonal roles** (`builder`, `critic`, `verifier`), three-layer workspace snapshot integrity (`--snapshot-save`/`--snapshot-check`), subtraction-first bounded remediation (2-round structural circuit breaker), dynamic L1/L2/L3 execution routing (delegating L2/L3 to `rodeo-mesh` with native `git worktree` fallback), and deterministic Gate G verification (`scripts/verify-slice.sh`).
 
 | Skill | Stage | Description |
 |-------|-------|-------------|
-| `/dev:dev-orchestrator` | Core | V4 dynamic risk-floored multi-subagent orchestrator uniting lifecycle playbooks, blind review & ablation, 2-round structural circuit breaker, and bundled `scripts/verify-slice.sh` (Gate G) |
+| `/dev:dev-orchestrator` | Core | V4 dynamic risk-floored multi-agent orchestrator uniting lifecycle playbooks, backend-agnostic L1/L2/L3 routing, blind review & ablation, 2-round structural circuit breaker, and bundled `scripts/verify-slice.sh` (Gate G) |
 | `/dev:wishful-empirical` | Core | Orthogonal Executable Wishful Programming & Empirical Verification engine (`Wish -> Fitness Harness -> isolated worktree hypotheses`, virtual-clock/fuzz/mutation/statistical arsenal, and Harness Pruning) |
 | `/dev:in-your-own-words` | 01 Clarify | Restate goals, assumptions, and satisfying/near-miss examples in plain language before acting |
 | `/dev:reframe` | 01 Clarify | Teach 8–12 ranked domain terms, neighboring-field analogies, and rewrite vague descriptions |
@@ -33,10 +33,18 @@ V4 full-lifecycle, risk-floored multi-subagent software engineering workflow uni
 
 **Agents (`plugins/dev/agents/`)**: `builder` (`workspace-write`, vertical-slice seam TDD), `critic` (`read-only`, `--expect no-changes`, blind review + test quality + ablation + boundary design + exploration), `verifier` (`test-write`, `--expect test-only`, adversarial/virtual-clock/fuzz probes + `verify-<app>` + `--mutate`).
 
+### `rodeo-mesh` ([plugins/rodeo-mesh/README.md](./plugins/rodeo-mesh/README.md))
+
+Standalone, domain-agnostic **Supervised Multi-Agent Collaboration Runtime** built on `rodeo` and `herdr-core` (`hc`), decoupling multi-agent execution and peer communication from `plugins/dev`.
+
+| Skill | Stage | Description |
+|-------|-------|-------------|
+| `/rodeo-mesh:rodeo-mesh` | Runtime | Dynamic L1 (subagent) → L2 (`rodeo` tab, no split) → L3 (`rodeo` worktree) routing, zero-blackboard `hc label` roster, pure Mailbox peer messaging (`hc send`/`hc put`) with ACL/blind-barrier/hop guards, and uniform bypass launch for `agy`/`codex`/`claude`/`pi` via `scripts/rodeo-mesh.py` |
+
 ### Recommended Combos
 
 - **Fast local fix / bug**: (`/dev:in-your-own-words`) → `/dev:tdd` via `dev:builder` → `verify-slice.sh` → (`/dev:correct` if recurring).
-- **Complex feature / high-risk change**: (`/dev:reframe` → `/dev:sharpen` → `/dev:grilling`) → `/dev:to-spec` → `/dev:to-tickets` → per-slice `dev:builder` (`/dev:tdd`) → blind `dev:critic` → optional `dev:verifier` (`--mutate` or `verify-<app>`) → `verify-slice.sh` → (`/dev:handoff`).
+- **Complex feature / high-risk change**: (`/dev:reframe` → `/dev:sharpen` → `/dev:grilling`) → `/dev:to-spec` → `/dev:to-tickets` → (L1/L2/L3 multi-agent execution via `/rodeo-mesh:rodeo-mesh`) → per-slice `dev:builder` (`/dev:tdd`) → blind `dev:critic` → optional `dev:verifier` (`--mutate` or `verify-<app>`) → `verify-slice.sh` → (`/dev:handoff`).
 - **Governance & self-evolution**: `/dev:improve-codebase-architecture` → `/dev:retro` → `/dev:correct` / `/dev:no-prose`.
 - **Ambitious wishes** (wishful-empirical): 10x/100x perf Fitness Harness, `delete half`, isolated worktree hypotheses.
 

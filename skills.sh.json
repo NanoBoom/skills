@@ -4,8 +4,8 @@
   "groupings": [
     {
       "title": "Core orchestration & empirical engine",
-      "description": "Dynamic risk-floored multi-subagent orchestrator with Gate G verification plus the orthogonal Executable Wishful Programming & Empirical Verification engine.",
-      "skills": ["dev-orchestrator", "wishful-empirical"]
+      "description": "Dynamic risk-floored multi-agent orchestrator with Gate G verification, the orthogonal Executable Wishful Programming & Empirical Verification engine, and the standalone rodeo-mesh multi-agent collaboration runtime.",
+      "skills": ["dev-orchestrator", "wishful-empirical", "rodeo-mesh"]
     },
     {
       "title": "Clarification & prompt craft",
